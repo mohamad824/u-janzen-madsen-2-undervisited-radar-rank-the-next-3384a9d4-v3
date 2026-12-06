@@ -1,5 +1,4 @@
-// Undervisited Radar v3c: GBDT ensemble over 79 growth features, drift-kind
-// posterior, expected-score pick-count policy (PPSWOR simulation).
+// Undervisited Radar v3c: GBDT ensemble, drift posterior, PPSWOR policy.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 
@@ -8,8 +7,8 @@ const BLOB =
   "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
-  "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";
-const BASES = [-2.8509, -2.9235, -3.1108, -3.1186, -2.8957];
+  "4nPP4BWPyczpLB/0fJjR3+U2KIvoX+/ykgIX+SU4ZzDIdDC6T+YLBiU7D/8SnDjiZzCvL+oBBYMSpIN/EPULLS5l/YWIOoKXKIP+oWLLhF+CRjR3+YP+4UHk4L+0PUMcUxENyf7BhZXDP1C4Ujm0cgdtwTP+4JCTTXCPz+zWwY5jLMND/2nQ4J+o1+Ymh6jMd+kcUaoynN/43G/7CQ==";
+const BASES = [-2.8509, -2.9235, -3.1108, -3.1186];
 const LSCALE = 0.04254705727540365;
 const NTREES = 20;
 const PA = 0.830426, PB = 0.240508, MULT = 5.5;
@@ -65,7 +64,6 @@ function ols(y, x) {
   return [b, my - b * mx];
 }
 
-// Daily series normalized to 14 counts (pad left with zeros).
 function d14(g) {
   const raw = Array.isArray(g.daily_visits) ? g.daily_visits : [];
   const d = raw.slice(-14).map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
@@ -73,7 +71,6 @@ function d14(g) {
   return d;
 }
 
-// Drift stats from established games (visits >= 25000).
 function driftOf(games) {
   let n = 0, ss = 0, sl = 0, su = 0;
   for (const g of games) {
@@ -133,7 +130,6 @@ function reqS(V, base) {
   return (lo + hi) / 2;
 }
 
-// The 79 model features for one game, given the snapshot drift slope.
 function feats(g, drift) {
   const d = d14(g);
   const V = g.visits || 0, F = g.favorites || 0;
@@ -246,9 +242,8 @@ function feats(g, drift) {
   ];
 }
 
-// Blob: 79 float16 (offset, scale) pairs, then bit-packed trees (5 folds x
-// NTREES). Node: 1 bit leaf flag; leaf = 8-bit signed value; internal =
-// 7-bit feature, 7-bit threshold (preorder).
+// Blob: 79 float16 (offset, scale) pairs, then bit-packed trees (4 folds x
+// NTREES); node: 1 bit leaf flag, leaf 8-bit signed, internal 7+7 bits.
 function f16(u) {
   const sign = u & 0x8000 ? -1 : 1;
   const exp = (u >> 10) & 0x1f, frac = u & 0x3ff;
@@ -294,7 +289,7 @@ function decode() {
     return { feat, thr, val, left, right };
   };
   TREES = [];
-  for (let f = 0; f < 5; f++) {
+  for (let f = 0; f < 4; f++) {
     const fold = [];
     for (let t = 0; t < NTREES; t++) fold.push(readTree());
     TREES.push(fold);
@@ -303,7 +298,7 @@ function decode() {
 function pred(feat) {
   const q = feat.map((v, j) => cl(Math.round((v - OFF[j]) / SCL[j]), 0, 127));
   let ps = 0;
-  for (let f = 0; f < 5; f++) {
+  for (let f = 0; f < 4; f++) {
     let F = BASES[f];
     for (const tr of TREES[f]) {
       let node = 0;
@@ -313,12 +308,11 @@ function pred(feat) {
     }
     ps += sg(F);
   }
-  const p = cl(ps / 5, 1e-6, 1 - 1e-6);
+  const p = cl(ps / 4, 1e-6, 1 - 1e-6);
   return sg(MULT * (PA * L(p / (1 - p)) + PB));
 }
 
-// Shift logits so probabilities sum to the kind-posterior expected breakout
-// count (kind means 3 / 6 / 14.5 / 0 from the rules' ranges).
+// Shift logits so probabilities sum to the kind-posterior expected count.
 function adjP(probs, post) {
   if (post[3] >= 0.5) return probs;
   const target = post[0] * 3 + post[1] * 6 + post[2] * 14.5;
@@ -337,8 +331,7 @@ function adjP(probs, post) {
   return logit.map((z) => sg(z + delta));
 }
 
-// Expected DCG score per pick count k under PPSWOR breakout simulations
-// (Fenwick weighted sampling without replacement, seeded).
+// Expected DCG per pick count under PPSWOR simulations (Fenwick, seeded).
 function expS(probs) {
   const n = probs.length;
   const K = Math.min(10, n);
