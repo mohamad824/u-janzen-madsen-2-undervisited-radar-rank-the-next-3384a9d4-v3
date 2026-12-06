@@ -1,11 +1,13 @@
 import{readdirSync,readFileSync,writeFileSync,mkdirSync}from "node:fs";
 import{join,isAbsolute}from "node:path";
 const L1=Math.log1p,Lg=Math.log,Mx=Math.max,Mn=Math.min,Ms=Math.sqrt,Me=Math.exp,Ma=Math.abs,Mt=Math.trunc,Mp=Math.pow,Mi=Math.imul,Mf=Math.floor;
-const OF=[7.33978,6.95215,4.8087,6.45449,6.81204,0.0255852,0.208771,0.0570651,0.0564061,1.15991,0.736215,-0.00322859,-0.011546,1.20597,0.0312404,0.010015,0.00131284,-0.0591081,0.0132511,6,-0.388855,0.195831,0.0752795,0.763736,0,0.0725196,0.186678,0.303137,-2.74136,-1.90158,-1.55759,0.558697,5.27148,5.31131,1.25433,31,-23.0669,27.2,-1.5242,-2.99765,6,0.999237,0.0296651,-0.0229491,-1.05724,5.35884,-2.60132,22.0877,2.38259,-2.36782,-0.0121319,0.20603,0.534819,0.0523293,4.4341,18.55,2.70805,-1.92522,-3.72717,-2.60638,-1.52784,-0.854346,0.112336,-0.155172,-0.0881026,-0.662306,-0.832916,6.39163,0.703456,0.176868,0.738095,-0.0675891,0.305992,0.606772,0.813809,0.735214,1.86618,2.01481,2.05878,0.0272765,2.02427,-1.6689,0.00759419];
-const SC=[1e-12,1e-12,0.00271613,0.0070283,0.00111499,1e-12,1e-12,0.000422601,1e-12,1e-12,0.00569178,0.000112157,1.43005e-05,1e-12,0.000460073,9.70482e-06,3.45093e-06,1.83828e-06,0.000169764,1e-12,0.000996739,0.00290308,0.00146701,0.000923077,1e-12,0.000743142,0.000378844,0.00586348,0.00363617,0.0059787,0.00109251,0.00279803,0.00107316,0.00763683,1e-12,1e-12,0.0133309,0.0192,0.00917198,0.00147882,1e-12,1e-12,1e-12,1e-12,0.000767821,1e-12,0.000997749,0.0712986,0.0201467,1e-12,0.00083072,0.000717182,0.00504296,0.000196696,0.0115069,0.0132,0.0128755,0.00496095,0.0010879,1e-12,0.00908317,0.0130266,0.000136645,1e-12,0.000971166,0.00036651,0.00228612,0.000340832,0.000526198,3.19403e-05,0.000571429,0.000540713,0.00157584,1e-12,0.0056752,0.00495366,0.00726961,1e-12,0.00149929,1e-12,0.00740342,1e-12,0.000150578];
-const BA=[-2.03992,-2.06021,-2.13516,-2.34128,-2.30772,-2.08258];
-const LS=0.00851399,TP=16;
-const BL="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";
+const TP=16;
+const BL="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";
+const bn=Buffer.from(BL,"base64");
+const OF=[],SC=[],BA=[];
+for(let i=0;i<83;i++){OF.push(bn.readInt32LE(i*4)/16777216);SC.push(bn.readInt32LE(332+i*4)/1073741824);}
+for(let i=0;i<6;i++)BA.push(bn.readInt32LE(664+i*4)/16777216);
+const LS=bn.readInt32LE(688)/1073741824;
 const MN=(a)=>a.reduce((s,x)=>s+x,0)/a.length;
 const PF=(a)=>{let c=0,t=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){t++;if(a[j]>a[i])c++;}return t?c/t:0;};
 function MD(a){
@@ -56,8 +58,8 @@ const o7s=g7.length>=2?OL(g7):0;
 const sr=CS(t7s-ds);
 const sf=nz<14?CS(tnz-ds):CS(t0-ds);
 const ne=Mx(100000-vis,1),rq=ne/30;
-const mx=Mx(...d),med=MD(d);
-const l3=lvl,m3=MN(d.slice(-6,-3));
+const mx=Mx(...d);
+const m3=MN(d.slice(-6,-3));
 const pe=fs*10+sess/10;
 const s30=RS(vis,lvl,30),s14r=RS(vis,lvl,14);
 const mr=sr-s30,mf=sf-s30,m14=sr-s14r;
@@ -89,14 +91,13 @@ if(nz>=6)su=Mn(OL(sg.slice(0,Mx(3,Mf(sg.length/2)))),OL(sg.slice(-7)));
 const sa=CS(su-ds);
 const la=Mn(lvl,l7*1.25+1);
 const y14=age<14?1:0;
-const s14=d.reduce((s,x)=>s+x,0);
 const dm=MN(d);
 return[
 L1(vis),
 L1(lvl),
 L1(l7),
 L1(d[n-1]),
-L1(s14),
+L1(d.reduce((s,x)=>s+x,0)),
 t0,
 t7,
 t5,
@@ -140,10 +141,10 @@ lp(vis,lvl,sa,14),
 L1(la),
 lp(vis,la,sr,14),
 RD(vis,la,sa),
-n>=7?L1(l3)-L1(MN(d.slice(-7,-3))):0,
+n>=7?L1(lvl)-L1(MN(d.slice(-7,-3))):0,
 Lg((vis+30*la)/100000),
-L1(l3)-L1(m3),
-L1(l3)-L1(MN(d.slice(0,3))),
+L1(lvl)-L1(m3),
+L1(lvl)-L1(MN(d.slice(0,3))),
 L1(l7)-L1(MN(d.slice(0,7))),
 fs,
 L1(fav),
@@ -159,7 +160,7 @@ mr,
 mf,
 mr*(0.5+pe),
 m14*(0.5+pe),
-L1(mx)-L1(med),
+L1(mx)-L1(MD(d)),
 mx>0?d[n-1]/mx:0,
 Ms(MN(d.map((x)=>(x-dm)**2)))/(dm+1),
 pf7,
@@ -208,8 +209,7 @@ for(let i=0;i<4;i++)po[i]/=tt2;
 return po;
 }
 function P(){
-const bn=Buffer.from(BL,"base64");
-let ps=0,acc=0,nb=0;
+let ps=692,acc=0,nb=0;
 const rd=(k)=>{while(nb<k){acc=acc*256+bn[ps++];nb+=8;}nb-=k;const v=Mf(acc/2**nb)%(2**k);acc%=2**nb;return v;};
 const pa=()=>{if(rd(1))return{v:(rd(8)-128)*LS};const f=rd(7),t=OF[f]+(rd(8)-128)*SC[f],l=pa(),r=pa();return {f,t,l,r};};
 return BA.map(()=>{const tr=[];for(let j=0;j<TP;j++)tr.push(pa());return tr;});
@@ -226,7 +226,7 @@ const p=Mn(Mx(s/FL.length,1e-6),1-1e-6);
 return 1/(1+Me(-2.4*(1.494245*Lg(p/(1-p))-0.0960763)));
 }
 const W=[],CU=[0];
-for(let i=0;i<10;i++){W.push(1/Math.log2(i+2));CU.push(CU[i]+W[i]);}
+for(let i=0;i<10;i++)CU.push(CU[i]+(W[i]=1/Math.log2(i+2)));
 const CT=[
 [[2,3,4],[.5,1/3,1/6]],
 [[4,5,6,7,8],[.25,.25,.125,.25,.125]],
@@ -256,8 +256,7 @@ const u=rng();let acc=0;
 for(let i=0;i<ps.length;i++){acc+=ps[i];if(u<acc)return i;}
 return ps.length-1;
 };
-let tt=0;
-for(let i=0;i<n;i++)tt+=pr[i];
+const tt=pr.reduce((a,b)=>a+b,0);
 const pk=[];
 const it=new Uint8Array(10);
 for(let s=0;s<NS;s++){
@@ -280,8 +279,8 @@ let dcg=0;
 const den=Mn(c,10);
 for(let k=1;k<=10;k++){
 if(k<=n&&it[k-1])dcg+=W[k-1];
-const score=dcg/CU[Mx(k,den)];
-ev[k]+=2*(score>=0.2?1:0)+2*(score>=0.4?1:0)+2*(score>=0.6?1:0);
+const q=dcg/CU[Mx(k,den)];
+ev[k]+=2*((q>=.2)+(q>=.4)+(q>=.6));
 }
 for(const i of pk)for(let x=i+1;x<=n;x+=x&-x)bt[x]+=pr[i];
 }
@@ -290,7 +289,7 @@ const mx=Mx(...ev);
 if(po[0]>=0.5){
 let k=0;
 while(k<10&&ev[k]<mx-0.4)k++;
-return Mx(k,2)<=10&&ev[Mx(k,2)]>=mx-0.4?Mx(k,2):k;
+const k2=Mx(k,2);return k2<=10&&ev[k2]>=mx-.4?k2:k;
 }
 let k=10;
 while(k>0&&ev[k]<mx-0.1)k--;
@@ -299,11 +298,7 @@ return k;
 function S(sp){
 const games=Array.isArray(sp?.games)?sp.games:[];
 const sn=new Set();
-const uq=[];
-for(const g of games){
-if(!g||typeof g.id!=="string"||sn.has(g.id))continue;
-sn.add(g.id);uq.push(g);
-}
+const uq=games.filter((g)=>g&&typeof g.id==="string"&&!sn.has(g.id)&&sn.add(g.id));
 const dt=D(uq);
 const po=K(dt);
 const el=uq.filter((g)=>typeof g.visits==="number"&&g.visits<25000&&Array.isArray(g.daily_visits)&&g.daily_visits.length>=1);
@@ -314,11 +309,7 @@ sc.sort((a,b)=>(b.p-a.p)||(a.id<b.id?-1:1));
 const k=C(sc.map((s)=>s.p),po);
 return sc.slice(0,k).map((s)=>s.id);
 }
-function pd(a,b,fb){
-if(a&&isAbsolute(a))return a;
-if(b&&isAbsolute(b))return b;
-return fb;
-}
+const pd=(a,b,fb)=>a&&isAbsolute(a)?a:b&&isAbsolute(b)?b:fb;
 const iD=pd(process.env.MAKEFUN_INPUT_DIR,process.env.INPUT_DIR,"/input");
 const oD=pd(process.env.MAKEFUN_OUTPUT_DIR,process.env.OUTPUT_DIR,"/output");
 if(process.argv[1]&&process.argv[1].endsWith("main.ts")){
