@@ -3,11 +3,11 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 
 const NAMES = "log_visits log_lvl log_lvl7 log_last log_sum14 ts ts5 ols7 ols5 ts_nz ols_nz decay decay5 ts_adj ts5_adj ts5s ols7s peak_recency drop_from_peak seg_last_first seg_slope3 seg_last_vs_mean seg_posfrac sustain_slope slope_x_posfrac resid_std slope_t slope_x_nz flat_proj flat_proj3 lp_evidence lp_evidence_f log_days_to log_seg_lvl seg_last_ratio D_req_f persist_x_Dreq age_x_Dreq lp_shrunk14 lp_shrunk7 seg_lp14 seg_flat run_x_slope sustained_slope sustained_adj lp_sustained14 log_lvl_adj lp_adj14 lp_adj7 D_req_sust spike_recent flat_adj r_last3mid3 r_73 r_77 favshare log_fav sess log_age log_req_ratio log_req7 lp_f7 lp_r14 lp_f14 lp_f30 lp_persist s_req30 margin_r margin_f margin14 crux crux14 spike last_vs_max cv posfrac7 min_wslope max_wslope ts7_x_fav ts7_x_sess fav_x_sess persist headroom log_lvl_age growth_since_release young_x_persist dslope".split(" ");
-const OFF = [7.343811937,6.222603278,4.805867976,6.197102091,6.811960149,0.02558516164,0.05494508323,1.159906362,0.7073647349,0.04412219535,-0.01157633085,0.59421132,0.03077685572,0.009067032205,0.0008814717246,-0.06026329052,0.01375162249,6,-0.4054918649,-0.1502927386,0.07537018149,0.2435300977,0.7637362637,-0.002253568437,0.0725196443,0.1864290435,0.3008513604,-0.07938701464,-2.741364091,-1.905890202,-1.603902769,0.5711070142,5.271476742,5.30870854,1.254327401,31,-23.52209374,27.2,-1.672165167,-2.954016017,-1.520600931,-2.178752738,0.9992373849,0.02813895921,-0.01210310111,-1.069771874,5.358843642,-2.601320526,-2.199290619,22.08767622,2.38259126,-1.657184494,-0.01734427161,0.201648298,0.5348193033,0.05223478421,4.182486989,18.55,2.721208855,-2.556165957,-3.728650092,-0.5373914147,-0.2281560114,-1.028857348,-0.8586351924,0.05471912584,0.1123897475,-0.1551722046,-0.09808909673,-0.2110090788,-0.5312256744,-0.8329163582,4.250642927,0.6898404698,1.044216718,0.7380952381,-0.06758914713,1.048093781,0.3000487577,0.08371984765,0.7352137434,1.92255678,2.01480616,2.076140449,0.0250337485,2.024269276,0.00759419135];
-const SCL = [3.224714166e-05,0.005836334681,0.002693449325,0.009149214576,0.00111562256,1e-12,0.0004395606659,1e-12,0.006015857181,0.0004909633057,1.454313697e-05,0.004894088298,0.0004563649521,2.121308951e-06,1e-12,1e-12,0.0001737686312,1e-12,0.0008636442505,0.0001340907682,0.001467732046,1e-12,0.0009230769231,1.802854749e-05,0.0007431422803,0.000380835679,0.005881768655,1e-12,0.00363616736,0.006018468982,0.009339238801,0.002897305776,0.001073157967,0.007654607938,1e-12,1e-12,0.01624285587,0.0192,1e-12,1e-12,0.009143193736,0.008029986265,1e-12,1.220930118e-05,8.958820461e-05,0.0008680989651,1e-12,0.0009977494801,0.009613879749,0.07129859024,0.02014672841,0.005685112407,0.0007790958343,0.000682130517,0.005042959404,0.0001974520941,0.00990438408,0.0132,0.01298077253,8.66225928e-05,0.001076025871,1e-12,1e-12,0.01307507264,0.01306342333,1e-12,0.0001370760442,1e-12,0.0008912735934,0.00101095184,0.001415151504,0.002286120836,0.01746875718,0.0004076483512,0.006970729263,0.0005714285714,0.000540713177,0.007512649858,0.002453783155,0.000286909962,0.004953661095,0.007793083889,1e-12,0.001638159553,1.794191914e-05,0.007403416637,0.0001505781269];
-const BASES = [-2.039921583,-2.060209259,-2.122346384,-2.15745479,-2.341279421,-2.307718672,-2.069053746,-2.080323019];
-const LS = 0.008513989599, TPF = 16;
-const BLOB = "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";
+const OFF = [7.343812,6.222603,4.805868,6.197102,6.81196,0.02558516,0.05494508,1.159906,0.7073647,0.0441222,-0.01157633,0.5942113,0.03077686,0.009067032,0.0008814717,-0.06026329,0.01375162,6,-0.4054919,-0.1502927,0.07537018,0.2435301,0.7637363,-0.002253568,0.07251964,0.186429,0.3008514,-0.07938701,-2.741364,-1.90589,-1.603903,0.571107,5.271477,5.308709,1.254327,31,-23.52209,27.2,-1.672165,-2.954016,-1.520601,-2.178753,0.9992374,0.02813896,-0.0121031,-1.069772,5.358844,-2.601321,-2.199291,22.08768,2.382591,-1.657184,-0.01734427,0.2016483,0.5348193,0.05223478,4.182487,18.55,2.721209,-2.556166,-3.72865,-0.5373914,-0.228156,-1.028857,-0.8586352,0.05471913,0.1123897,-0.1551722,-0.0980891,-0.2110091,-0.5312257,-0.8329164,4.250643,0.6898405,1.044217,0.7380952,-0.06758915,1.048094,0.3000488,0.08371985,0.7352137,1.922557,2.014806,2.07614,0.02503375,2.024269,0.007594191];
+const SCL = [3.224714e-05,0.005836335,0.002693449,0.009149215,0.001115623,1e-12,0.0004395607,1e-12,0.006015857,0.0004909633,1.454314e-05,0.004894088,0.000456365,2.121309e-06,1e-12,1e-12,0.0001737686,1e-12,0.0008636443,0.0001340908,0.001467732,1e-12,0.0009230769,1.802855e-05,0.0007431423,0.0003808357,0.005881769,1e-12,0.003636167,0.006018469,0.009339239,0.002897306,0.001073158,0.007654608,1e-12,1e-12,0.01624286,0.0192,1e-12,1e-12,0.009143194,0.008029986,1e-12,1.22093e-05,8.95882e-05,0.000868099,1e-12,0.0009977495,0.00961388,0.07129859,0.02014673,0.005685112,0.0007790958,0.0006821305,0.005042959,0.0001974521,0.009904384,0.0132,0.01298077,8.662259e-05,0.001076026,1e-12,1e-12,0.01307507,0.01306342,1e-12,0.000137076,1e-12,0.0008912736,0.001010952,0.001415152,0.002286121,0.01746876,0.0004076484,0.006970729,0.0005714286,0.0005407132,0.00751265,0.002453783,0.00028691,0.004953661,0.007793084,1e-12,0.00163816,1.794192e-05,0.007403417,0.0001505781];
+const BASES = [-2.039922,-2.060209,-2.122346,-2.157455,-2.341279,-2.307719,-2.069054,-2.080323];
+const LS = 0.00851399, TPF = 16;
+const BLOB = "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";
 
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
 function median(a: number[]): number {
@@ -234,17 +234,16 @@ function probOf(x: number[]): number {
   }
   const p = Math.min(Math.max(s / FOLDS.length, 1e-6), 1 - 1e-6);
   const z = Math.log(p / (1 - p));
-  return 1 / (1 + Math.exp(-2.4 * (1.4942446205358677 * z - 0.09607630245025339)));
+  return 1 / (1 + Math.exp(-2.4 * (1.494245 * z - 0.0960763)));
 }
 
 // EV pick policy
-const W = [1, 0.6309297535714575, 0.5, 0.43067655807339306, 0.38685280723454163, 0.3562071871080222, 0.3333333333333333, 0.3154648767857287, 0.3010299956639812, 0.2890648263178879];
-const CUM = [0, 1, 1.6309297535714575, 2.1309297535714575, 2.5616063116448506, 2.948459118879392, 3.304666305987414, 3.638 - 0.0, 3.9534648767857287, 4.25449487244971, 4.543559698767598];
-CUM[7] = 3.6379996393207475;
+const W: number[] = [], CUM: number[] = [0];
+for (let i = 0; i < 10; i++) { W.push(1 / Math.log2(i + 2)); CUM.push(CUM[i] + W[i]); }
 const COUNTS: Record<string, [number[], number[]]> = {
-  quiet: [[2, 3, 4], [0.5, 0.3333333333333333, 0.16666666666666666]],
-  normal: [[4, 5, 6, 7, 8], [0.25, 0.25, 0.125, 0.25, 0.125]],
-  viral: [[11, 12, 13, 14, 15, 16, 17, 18], [0.09090909090909091, 0.09090909090909091, 0.09090909090909091, 0.18181818181818182, 0.18181818181818182, 0.18181818181818182, 0.09090909090909091, 0.09090909090909091]],
+  quiet: [[2, 3, 4], [.5, 1 / 3, 1 / 6]],
+  normal: [[4, 5, 6, 7, 8], [.25, .25, .125, .25, .125]],
+  viral: [[11, 12, 13, 14, 15, 16, 17, 18], [1 / 11, 1 / 11, 1 / 11, 2 / 11, 2 / 11, 2 / 11, 1 / 11, 1 / 11]],
   empty: [[0], [1]],
 };
 function mulberry32(seed: number) {
@@ -259,35 +258,52 @@ function mulberry32(seed: number) {
 }
 export function chooseK(probs: number[], post: Record<string, number>): number {
   if ((post.empty ?? 0) >= 0.5) return 0;
+  const n = probs.length;
+  if (n === 0) return 0;
   const kinds = ["quiet", "normal", "viral", "empty"];
   const kp = kinds.map((k) => post[k] ?? 0);
   const rng = mulberry32(12345);
-  const NS = 12000, n = probs.length;
+  const NS = 12000;
   const ev = new Float64Array(11);
-  const keys = new Float64Array(n);
+  const bit = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) bit[i + 1] += probs[i];
+  for (let i = 1; i <= n; i++) { const j = i + (i & -i); if (j <= n) bit[j] += bit[i]; }
+  const add = (i: number, d: number) => { for (let x = i + 1; x <= n; x += x & -x) bit[x] += d; };
+  let mask = 1; while ((mask << 1) <= n) mask <<= 1;
+  const find = (u: number) => {
+    let idx = 0;
+    for (let d = mask; d > 0; d >>= 1) { const nx = idx + d; if (nx <= n && bit[nx] <= u) { u -= bit[nx]; idx = nx; } }
+    return idx;
+  };
   const draw = (ps: number[]) => {
     const u = rng(); let acc = 0;
     for (let i = 0; i < ps.length; i++) { acc += ps[i]; if (u < acc) return i; }
     return ps.length - 1;
   };
+  const picked: number[] = [];
+  const inTop = new Uint8Array(10);
   for (let s = 0; s < NS; s++) {
     const kind = kinds[draw(kp)];
     if (kind === "empty") { ev[0] += 5; continue; }
     const [cs, cp] = COUNTS[kind];
-    const c = cs[draw(cp)];
-    for (let i = 0; i < n; i++) keys[i] = -Math.log(Math.max(rng(), 1e-12)) / Math.max(probs[i], 1e-12);
-    const top = Math.min(10, n);
+    const c = Math.min(cs[draw(cp)], n);
+    let rem = 0;
+    for (let i = 0; i < n; i++) rem += probs[i];
+    picked.length = 0; inTop.fill(0);
+    for (let t = 0; t < c; t++) {
+      const i = Math.min(find(rng() * rem), n - 1);
+      picked.push(i);
+      if (i < 10) inTop[i] = 1;
+      add(i, -probs[i]); rem -= probs[i];
+    }
     let dcg = 0;
+    const den = Math.min(c, 10);
     for (let k = 1; k <= 10; k++) {
-      if (k <= top) {
-        const i = k - 1;
-        let posI = 0;
-        for (let j = 0; j < n; j++) if (keys[j] < keys[i] || (keys[j] === keys[i] && j < i)) posI++;
-        if (posI < c) dcg += W[i];
-      }
-      const score = dcg / CUM[Math.max(k, Math.min(c, 10))];
+      if (k <= n && inTop[k - 1]) dcg += W[k - 1];
+      const score = dcg / CUM[Math.max(k, den)];
       ev[k] += 2 * (score >= 0.2 ? 1 : 0) + 2 * (score >= 0.4 ? 1 : 0) + 2 * (score >= 0.6 ? 1 : 0);
     }
+    for (const i of picked) add(i, probs[i]);
   }
   for (let k = 0; k <= 10; k++) ev[k] /= NS;
   const mx = Math.max(...ev);
