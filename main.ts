@@ -2,7 +2,6 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 
-//__CONSTANTS__
 const BLOB =
   "HEOfKtg8SioYPbsqZTwiLA1DnirusLgeD7qpIb26AiNRuUohWLlNIdi6NyNRuUohUblKIUu7RSP7uzIj6bCZHo266CI+uXMhKLgfIAAAjS4AALsnEr81KVe8MCYAAAggVLFBIYC0fB8AAN8gAMkKMYfHlSvjxoIrqsa/LavGaDEjQWAo2DzQKui+ViawoisZfbSjGHKptCMjx84rpMa+KgAAjS6OsVUhLMdBLgE3pCs2x5UrJagpIDu/5infxyAsb8FjLWG9pixZvGQsAABvFgAAJywzP2o2AABDKkayZyvKHUssc8d/LCTHXy6rxmgx+A3CGanG3yoOxwwwZsgJLb4sKCVoJeQfOSwUJwAACCCuu3siUbn4IkrMEjUAALkrAAAIID4NpyoAAHonCrBIGwAADh+BxZAs8Lo3Ix6cWqv2QZJr/kWeTY5ZYfyZo/0BwP0KDhZuND4RFP/+TVJ+yiILu/0TxvyTRpJBYiPov2ZkUWX84QNFTIjHoN+gOKY0v1BjM7/ESWgCoX+4QbUxt5+SkeClv0SmITKIB+QPAjlCnQZjPr+/d/0c59/AZkfuISyzGYYf4Y1on/4P+DMj+A1+FOf2EPxBzMv5Av4DaAi4B4Aa2T7P7CIV9/tDDM7+0LsS" +
   "awOsLK4J/YP+YQLK0iZ/AF9+oeGt40E6PzCkdOf7xZWES/7D/1CQeF/IagfiU4Raf1ARKkSn4h/fzBTSmjpAqx+obCUc2ERP1DP0IOjNH+wd3AYcaTv2ZmIV/TpwND/6Hpw8vCP1DRoRFP2gfjSmNEP3AAVJ/Uc5Cf5BxvYZkf0jiSONC/yIS//+oSZnf4ZnklpCpkjiYaGv4H/R6cSiIV+hQQWYRKlQ/1Zv0Zqf0BwP0TQ5SKDTEpI4N+Ucd+iCaNBz5jCZGgPYJ+P2Znf0QHDOEPpYhBfoWqv5CDVJ+wF3+gSKasT5NOIXAIESnzMj+UGh+SkfJEGrEoD+kxaiUzMj9f5CCAkN1vd+/yaUzdV9gKB+YCB4D5t/IV9SsNCjSmCxPzCAiJ+0c3Cv2HlzEl+C0j/AF9ATSBL4d+zVcK3/3AzVwKrv4Kso1Bv6LNxKoaU/ybnSfdCv1+4P9iGiHr/7CCfYCxPzCALLEv2VhoYQ0RoeY0vzCThfCf5+hB4fIoSXK/0Iuv1EUAVCv0aUy+ofRv7C/yHTRuR/oR+BB2Evv7ByfYl2QWJ+4PC4WaUyelAP2jmxVT+Qh1HYL/BZuK3xoeY0vzAIDCxZ1+YGjgv0akh6VAY2ap/4OPYR/x6cSiIZ" +
@@ -10,11 +9,9 @@ const BLOB =
   "4nPP4BWPyczpLB/0fJjR3+U2KIvoX+/ykgIX+SU4ZzDIdDC6T+YLBiU7D/8SnDjiZzCvL+oBBYMSpIN/EPULLS5l/YWIOoKXKIP+oWLLhF+CRjR3+YP+4UHk4L+0PUMcUxENyf7BhZXDP1C4Ujm0cgdtwTP+4JCTTXCPz+zWwY5jLMND/2nQ4J+o1+Ymh6jMd+kcUaoynN/43G/7CQ==";
 const BASES = [-2.8509, -2.9235, -3.1108, -3.1186];
 const LSCALE = 0.04254705727540365;
-const NTREES = 20;
 const PA = 0.830426, PB = 0.240508, MULT = 5.5;
 const PM = [[-0.0041, 0.0768, 0.2945], [0.0038, 0.1317, 0.5226], [0.0321, 0.3216, 0.9], [-0.0229, -0.0437, 0.1308]];
-const PV = [[0.0001, 0.001111, 0.004417], [0.0001, 0.001142, 0.002], [0.0001, 0.004284, 0.002], [0.0001, 0.001, 0.002]];
-//__END_CONSTANTS__
+const PV = [[0.0001, 0.0011, 0.0044], [0.0001, 0.0011, 0.002], [0.0001, 0.0043, 0.002], [0.0001, 0.001, 0.002]];
 
 function dirOf(names, fallback) {
   for (const n of names) {
@@ -143,8 +140,7 @@ function feats(g, drift) {
   const m3 = mn(d.slice(11)), m7 = mn(d.slice(7));
   const mall = mn(d), segm = mn(seg);
   const sl3 = mn(seg.slice(-3)), sf3 = mn(seg.slice(0, 3));
-  const geo3 = Math.exp(mn(y.slice(11))) - 1;
-  const geo7 = Math.exp(mn(y.slice(7))) - 1;
+  const geo3 = Math.exp(mn(y.slice(11))) - 1, geo7 = Math.exp(mn(y.slice(7))) - 1;
   const W = (a, b) => [tsen(a, b), ols(a, b)[0]];
   const ts = tsen(y, y.map((_, i) => i));
   const [ts7, ols7] = W(segy.slice(-7), segx.slice(-7));
@@ -152,9 +148,8 @@ function feats(g, drift) {
   const tsf7 = tsen(segy.slice(0, 7), segx.slice(0, 7));
   const ts_nz = tsen(segy, segx);
   const [ols_nz, sInt] = ols(segy, segx);
-  const wSeg = sl / (sl + 3);
+  const wSeg = sl / (sl + 3), w5 = sl / (sl + 5);
   const sLp = wSeg * ts_nz + (1 - wSeg) * drift;
-  const w5 = sl / (sl + 5);
   const sLpf = w5 * ts5 + (1 - w5) * drift;
   let lvl = Math.exp(sInt + ols_nz * 13) - 1;
   lvl = m3 > 0 ? cl(lvl, 0.2 * m3, 3 * m3) : Math.max(lvl, 0);
@@ -181,8 +176,7 @@ function feats(g, drift) {
   const LP = (b, s, h) => lpP(V, b, s, h);
   const FP = (b) => flP(V, b, 30);
   const RS = (b) => reqS(V, b);
-  const lpe = LP(base, sLp, 30);
-  const slp14 = LP(base, sLp, 14);
+  const lpe = LP(base, sLp, 30), slp14 = LP(base, sLp, 14);
   const need = 100000 - V;
   const sAdj = cl(sLp, -0.35, 0.6);
   let days;
@@ -195,15 +189,12 @@ function feats(g, drift) {
   for (let i = 13; i > 0 && d[i] >= d[i - 1]; i--) run++;
   let pos7 = 0;
   for (let i = 8; i < 14; i++) if (d[i] > d[i - 1]) pos7++;
-  const wsl = [];
-  if (sl >= 5) {
-    for (let i = 0; i <= sl - 5; i++) wsl.push(ols(segy.slice(i, i + 5), segx.slice(i, i + 5))[0]);
-  } else wsl.push(ols_nz);
+  const wsl = sl >= 5
+    ? Array.from({ length: sl - 4 }, (_, i) => ols(segy.slice(i, i + 5), segx.slice(i, i + 5))[0])
+    : [ols_nz];
   const sd = Math.sqrt(mn(d.map((v) => (v - mall) ** 2)));
-  const dmax = Math.max(...d);
-  const young = 1 / (1 + A / 14);
-  const fav = F / Math.max(V, 1);
-  const ll7 = L(m7 + 1);
+  const dmax = Math.max(...d), young = 1 / (1 + A / 14);
+  const fav = F / Math.max(V, 1), ll7 = L(m7 + 1);
   const slf = LR(sl3, sf3);
   const spre = sl > 3 ? mn(seg.slice(0, -3)) : segm;
   const cw = 1 + 0.25 * cl(slope_t, -4, 4);
@@ -242,8 +233,7 @@ function feats(g, drift) {
   ];
 }
 
-// Blob: 79 float16 (offset, scale) pairs, then bit-packed trees (4 folds x
-// NTREES); node: 1 bit leaf flag, leaf 8-bit signed, internal 7+7 bits.
+// Blob: 79 float16 (offset, scale) pairs, then bit-packed trees (4x20).
 function f16(u) {
   const sign = u & 0x8000 ? -1 : 1;
   const exp = (u >> 10) & 0x1f, frac = u & 0x3ff;
@@ -291,7 +281,7 @@ function decode() {
   TREES = [];
   for (let f = 0; f < 4; f++) {
     const fold = [];
-    for (let t = 0; t < NTREES; t++) fold.push(readTree());
+    for (let t = 0; t < 20; t++) fold.push(readTree());
     TREES.push(fold);
   }
 }
@@ -312,7 +302,6 @@ function pred(feat) {
   return sg(MULT * (PA * L(p / (1 - p)) + PB));
 }
 
-// Shift logits so probabilities sum to the kind-posterior expected count.
 function adjP(probs, post) {
   if (post[3] >= 0.5) return probs;
   const target = post[0] * 3 + post[1] * 6 + post[2] * 14.5;
@@ -331,7 +320,6 @@ function adjP(probs, post) {
   return logit.map((z) => sg(z + delta));
 }
 
-// Expected DCG per pick count under PPSWOR simulations (Fenwick, seeded).
 function expS(probs) {
   const n = probs.length;
   const K = Math.min(10, n);
