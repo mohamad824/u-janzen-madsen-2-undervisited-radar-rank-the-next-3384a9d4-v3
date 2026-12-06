@@ -1,50 +1,363 @@
-import{readFileSync as rf,writeFileSync as wf,readdirSync as rd,mkdirSync as mk}from"node:fs";
-import{join,isAbsolute}from"node:path";
-const B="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",BS=[-3.236,-3.314,-3.506,-3.519,-3.277],FB=[7.478,5.533,4.7,5.242,6.678,-0.006157,0.2506,1.97,0.04279,-0.01386,-0.04377,0.006594,-0.01023,-0.3951,-0.2772,-0.00376,-0.0249,0.1604,0.0,0.0,-0.4326,-0.156,-0.1897,0.5635,-0.1899,0.01325,0.14,0.4641,-1.161,-2.274,-2.652,-2.694,2.47,4.169,-0.1927,0.02848,0.02246,0.04424,-2.948,-0.9747,0.0,-0.08101,-2.39,4.563,-2.668,-0.1312,6.405,-2.769,5.576,-0.02055,3.106,0.02095,3.638,6.9,3.045,0.0,3.583,0.2399,0.0,0.0,-0.1192,0.0,-0.08208,-0.04733,6.43,0.6462,0.1726,0.5833,-0.1741,0.2693,0.4706,0.3767,0.75,0.01256,7.433,0.0,0.2258,-0.02126,0.07775],FS=[1.0,0.003038,0.002868,0.004087,0.001071,0.0003598,1.0,1.0,1.0,0.00225,0.0003157,0.000317,0.0003961,0.000658,0.0001287,4.081e-05,0.000233,1.0,1.0,1.0,0.000658,0.000242,0.0008939,0.0007653,0.0009229,0.001368,0.003408,0.002777,0.0007626,0.003054,0.00678,0.006654,0.0006886,0.005526,0.001203,0.0001108,1.389e-05,0.0005702,0.003807,2.267e-05,1.0,0.0001098,0.005065,1.0,0.005798,0.0005094,0.0002854,0.002515,1.0,0.0001495,1.0,0.0001624,0.003801,0.02994,0.002022,1.0,1.021e-05,0.006791,1.0,1.0,0.0001788,1.0,0.0003067,0.006191,1.0,0.0006897,0.006549,0.0003262,0.0004784,0.0001329,0.001066,0.003424,0.0003262,1.0,0.03199,0.002464,0.0007316,1.201e-05,1.0],LS=0.0135,PA=1.043,PB=0.4704,PM=2.4;
-const KM=[[-0.007326,-0.06013,0.2945],[0.001715,0.009421,0.5226],[0.0259,0.197,0.9],[-0.02386,-0.1551,0.1308]],KD=[0.002999,0.02041,0.04655],KR=[[2,4],[4,8],[11,18],[0,0]];
-const L=Math.log,E=Math.exp,Q=Math.sqrt,X=Math.max,N=Math.min;
-const lg=x=>L(x+1),sg=x=>1/(1+E(-x)),lr=(a,b)=>L((a+1)/(b+1));
-const md=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2:0},mn=a=>{let s=0;for(const v of a)s+=v;return a.length?s/a.length:0},ol=(t,y)=>{const n=t.length;if(n<2)return[0,n?y[0]:0];const a=mn(t),b=mn(y);let u=0,v=0;for(let i=0;i<n;i++){u+=(t[i]-a)*(y[i]-b);v+=(t[i]-a)*(t[i]-a)}const s=v>0?u/v:0;return[s,b-s*a]},tsl=(t,y)=>{const p=[];for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++)if(t[j]!==t[i])p.push((y[j]-y[i])/(t[j]-t[i]));return p.length?md(p):0},gm=(v,s,d)=>{const c=N(X(s,-.3),.5),r=E(c);return Math.abs(c)<1e-9?v*d:v*(Math.pow(r,d)-1)/(r-1)};
-const ds=gs=>{const sl=[],q=[];let up=0;for(const g of gs){if(g.visits<25000)continue;const d=g.daily_visits,n=d.length,s=tsl([...d.keys()],d.map(lg));sl.push(s);if(s>0)up++;const h=n>>1;let a=0,b=0;for(let i=0;i<h;i++)a+=d[i];for(let i=n-h;i<n;i++)b+=d[i];q.push(L((b+h)/(a+h)))}if(!sl.length)return[0,0,0,.5];const m=md(sl);return[m,m,md(q),up/sl.length]}
-const ft=(g,dr)=>{const d=g.daily_visits,n=d.length,t=[...d.keys()],y=d.map(lg),V=g.visits,F=g.favorites,S=g.avg_session_min,A=X(1,g.days_since_release),last=d[n-1],lvl=mn(d.slice(-3)),lvl7=mn(d.slice(-7)),sum14=d.reduce((x,v)=>x+v,0)*14/n;
-const ts=tsl(t,y),ts7=tsl(t.slice(-7),y.slice(-7)),ts5=tsl(t.slice(-5),y.slice(-5)),tf7=tsl(t.slice(0,7),y.slice(0,7)),o7=ol(t.slice(-7),y.slice(-7)),o5=ol(t.slice(-5),y.slice(-5))[0];
-const nt=t.filter((_,i)=>d[i]>0),ny=y.filter((_,i)=>d[i]>0);
-const peak=X(...d),pi=d.indexOf(peak),mdD=md(d),of=ol(t,y);let rss=0;for(let i=0;i<n;i++){const r=y[i]-(of[1]+of[0]*t[i]);rss+=r*r}
-const rs=Q(rss/X(1,n)),st=N(X(of[0]/(rs/Q(n)+1e-6),-20),20),y7=y.slice(-7),t7=t.slice(-7);let r7=0;for(let i=0;i<y7.length;i++){const r=y7[i]-(o7[1]+o7[0]*t7[i]);r7+=r*r}
-const rs7=Q(r7/X(1,y7.length));let ss=0,bg=-1;for(let s=2;s<=n-3;s++){const gn=Math.abs(mn(y.slice(s))-mn(y.slice(0,s)))*Q(s*(n-s)/n);if(gn>bg){bg=gn;ss=s}}
-const sd=d.slice(ss),slv=mn(sd),ssl=ol(t.slice(ss),y.slice(ss))[0],ss3=ol(t.slice(-3),y.slice(-3))[0];let sp=0;for(let i=1;i<sd.length;i++)if(sd[i]>sd[i-1])sp++;
-const spf=sd.length>1?sp/(sd.length-1):0,sus=N(ts7,ts5,ssl),d7=d.slice(-7);let p7=0;for(let i=1;i<d7.length;i++)if(d7[i]>d7[i-1])p7++;
-const pf7=d7.length>1?p7/(d7.length-1):0;let rb=1,rc=1;for(let i=1;i<d7.length;i++){if(d7[i]>=d7[i-1]){rc++;if(rc>rb)rb=rc}else rc=1}
-const per=d7.length>1?(rb-1)/(d7.length-1):0;let rl=0;for(let i=n-1;i>=0&&d[i]>0;i--)rl++;
-const need=X(0,(1e5-V)/30),dq=(lg(need)-lg(lvl))/30,lp=s=>L((V+gm(lvl,s,30)+1)/1e5),ta=ts-dr,t5a=ts5-dr,sua=sus-dr,sga=ssl-dr;
-let dto=999;if(ta>.001&&lvl>0&&need>lvl)dto=N(999,L(need/lvl)/ta);else if(lvl>=need&&lvl>0)dto=1;
-const fp=L((V+30*lvl+1)/1e5),fv=F/(V+1),la=L(A),yg=X(0,L(30)-la),mid=mn(d.slice(X(0,n-6),X(1,n-3))),f7=mn(d.slice(0,7));
-let mw=1e9,xw=-1e9;for(let s=0;s+4<=n;s++){const w=ol(t.slice(s,s+4),y.slice(s,s+4))[0];mw=N(mw,w);xw=X(xw,w)}if(mw>1e8)mw=xw=0;
-const mD=mn(d);let vd=0;for(const v of d)vd+=(v-mD)*(v-mD);const cv=Q(vd/X(1,n))/(mD+1),srq=ta-dq,lpe=lp(ta);
-return[lg(V),lg(lvl),lg(lvl7),lg(last),lg(sum14),ts,ts7,ts5,tf7,o7[0],o5,tsl(nt,ny),ol(nt,ny)[0],lr(lvl,peak),lr(mn(d.slice(-5)),peak),ta,t5a,ts5/(1+rs),o7[0]/(1+rs7),(n-1-pi)/n,lr(last,peak),lr(last,d[ss]),ss3,spf,sus,ts7*pf7,rs,st,fp,L((V+30*last+1)/1e5),lpe,lp(ts),lg(dto),lg(slv),lr(last,slv),dq,per*dq,la*dq,lp(sga),L((V+30*slv+1)/1e5),rl,sua,lp(sua),lg(lvl*E(-dr*3.5)),L((V+gm(lvl,ta,14)+lvl*E(N(X(ta,-.3),.5)*14)*16+1)/1e5),dq-sus,lr(X(...d.slice(-3)),mdD),L((V+30*lvl*E(-dr*15)+1)/1e5),lr(lvl,mid),lr(lvl7,lvl),lr(lvl7,f7),fv,lg(F),S,la,L((need+1)/(lvl+1)),L((need+1)/(lvl7+1)),lp(ts7),lp(ts),lp(ta),srq,(V+30*lvl-1e5)/1e5,srq*per,(sga-dq)*per,lr(peak,mdD),last/(peak+1),cv,pf7,mw,xw,ts7*S,fv*S,per,(25000-V)/25000,lg(lvl)*la,L((lvl+1)/(V/A+1)),yg*per,yg*lpe,ts5-tf7]}
-let TR=null;
-const db=()=>{const F=[];if(!B)return F;const bn=Buffer.from(B,"base64");let p=0;const bit=()=>{const b=(bn[p>>3]>>(7-(p&7)))&1;p++;return b},bits=k=>{let v=0;for(let i=0;i<k;i++)v=v*2+bit();return v};
-const pa=()=>{if(bit()){const c=bits(9);return{f:-1,v:(c>255?c-512:c)*LS}}const f=bits(7);return{f,th:FB[f]+bits(9)*FS[f],l:pa(),r:pa()}};
-for(let f=0;f<5;f++){const T=[];for(let t=0;t<16;t++)T.push(pa());F.push(T)}return F}
-const et=(nd,x)=>{let c=nd;while(c.f>=0)c=x[c.f]<=c.th?c.l:c.r;return c.v};
-const po=x=>{if(!TR)TR=db();if(!TR.length)return sg(PM*PB);let s=0;for(let f=0;f<TR.length;f++){let z=BS[f];for(const t of TR[f])z+=et(t,x);s+=sg(z)}const a=N(X(s/TR.length,1e-6),1-1e-6);return sg(PM*(PA*L(a/(1-a))+PB))}
-const ps=ag=>{const x=[ag[1],ag[2],ag[3]],ll=[];for(let k=0;k<4;k++){let s=L([6,3,6,2][k]/17);for(let j=0;j<3;j++){const d=(x[j]-KM[k][j])/KD[j];s+=-.5*d*d-L(KD[j])}ll.push(s)}const mx=X(...ll),ex=ll.map(v=>E(v-mx)),tt=ex.reduce((a,b)=>a+b,0);return ex.map(v=>v/tt)}
-const mr=seed=>{let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-const W=[],DN=[0];for(let i=1;i<11;i++)DN.push(DN[i-1]+(W[i-1]=1/Math.log2(i+1)));
-const ck=(pr,po2)=>{const n=pr.length;if(!n||po2[3]>=.5)return 0;const NS=12000,rn=mr(12345),ev=new Array(11).fill(0),km=N(10,n),cp=[po2[0],po2[0]+po2[1],po2[0]+po2[1]+po2[2],1],ins=new Array(n).fill(false);
-let t0=0;for(const p of pr)t0+=p;
-for(let s=0;s<NS;s++){const u=rn();let kd=0;while(kd<3&&u>cp[kd])kd++;const lo=KR[kd][0],hi=KR[kd][1],m=lo+Math.floor(rn()*(hi-lo+1));if(!m){ev[0]+=5;continue}
-const bt=new Float64Array(n+1);for(let i=1;i<=n;i++){bt[i]+=pr[i-1];const j=i+(i&-i);if(j<=n)bt[j]+=bt[i]}
-let tot=t0;const ch=[];for(let c=0;c<N(m,n);c++){let tg=rn()*tot,ix=0,pw=1;while(pw*2<=n)pw*=2;for(let st=pw;st>0;st>>=1){const nx=ix+st;if(nx<=n&&bt[nx]<=tg){tg-=bt[nx];ix=nx}}const pk=N(ix,n-1);ch.push(pk);ins[pk]=true;tot-=pr[pk];for(let i=pk+1;i<=n;i+=i&-i)bt[i]-=pr[pk];if(tot<=0)break}
-let cum=0;const mc=N(m,10);for(let k=1;k<=km;k++){if(ins[k-1])cum+=W[k-1];const sc=cum/DN[X(k,mc)];ev[k]+=2*((sc>=.2?1:0)+(sc>=.4?1:0)+(sc>=.6?1:0))}for(const c of ch)ins[c]=false}
-for(let k=0;k<=10;k++)ev[k]/=NS;let best=-1;for(let k=0;k<=km;k++)if(ev[k]>best)best=ev[k];
-if(po2[0]>=.5){for(let k=2;k<=km;k++)if(ev[k]>=best-.4)return k;for(let k=0;k<=km;k++)if(ev[k]===best)return k}
-let bk=0;for(let k=0;k<=km;k++)if(ev[k]>=best-.1)bk=k;return bk}
-const sv=raw=>{const dt=JSON.parse(raw.replace(/^\uFEFF/,"")),gs=[],seen=new Set();for(const g of dt.games){if(seen.has(g.id))continue;seen.add(g.id);gs.push(g)}
-const ag=ds(gs),el=gs.filter(g=>g.visits<25000),sc=el.map(g=>({id:g.id,p:po(ft(g,ag[0]))}));
-sc.sort((a,b)=>b.p-a.p||(a.id<b.id?-1:a.id>b.id?1:0));const k=ck(sc.map(s=>s.p),ps(ag));return sc.slice(0,k).map(s=>s.id)}
-const pd=(a,b)=>{for(const nm of a){const v=process.env[nm];if(v&&isAbsolute(v))return v}return b},inD=pd(["MAKEFUN_INPUT_DIR","INPUT_DIR"],"/input"),outD=pd(["MAKEFUN_OUTPUT_DIR","OUTPUT_DIR"],"/output");
-try{mk(outD,{recursive:true})}catch{}
-let fl=[];try{fl=rd(inD).filter(f=>f.endsWith(".in"))}catch{}
-for(const f of fl){const id=f.slice(0,-3);let r=[];try{r=sv(rf(join(inD,f),"utf-8"))}catch{}try{wf(join(outD,id+".out"),JSON.stringify({ranked:r}))}catch{}}
-
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { join, isAbsolute } from 'node:path';
+const BLOB = 'PLACEHOLDER';
+const OFF: number[] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+const SCL: number[] = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
+const BASES: number[] = [-2.04,-2.14,-2.34,-2.31,-2.08];
+const LSCALE = 0.008514;
+const PA = 1.494245, PB = -0.0960763, MULT = 2.4;
+const PM: number[][] = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+const PV: number[][] = [[1,1,1],[1,1,1],[1,1,1],[1,1,1]];
+const PRIOR: number[] = [6/17,3/17,6/17,2/17];
+const COUNTS: number[][] = [[2,2,3],[5,4,7],[15,14,16],[0]];
+const NF = 79, NFOLD = 5, NTREE = 16;
+type Node = { leaf: number } | { f: number; t: number; l: Node; r: Node };
+function decodeBlob(): Node[][] {
+  const bytes = Buffer.from(BLOB, 'base64');
+  let bit = 0;
+  const read = (n: number): number => {
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      const byte = bytes[bit >> 3] ?? 0;
+      v = (v << 1) | ((byte >> (7 - (bit & 7))) & 1);
+      bit++;
+    }
+    return v;
+  };
+  const parse = (): Node => {
+    if (read(1) === 1) return { leaf: (read(8) - 128) * LSCALE };
+    const f = read(7), tc = read(8);
+    const t = OFF[f] + tc * SCL[f];
+    const l = parse(), r = parse();
+    return { f, t, l, r };
+  };
+  const folds: Node[][] = [];
+  for (let i = 0; i < NFOLD; i++) {
+    const trees: Node[] = [];
+    for (let j = 0; j < NTREE; j++) trees.push(parse());
+    folds.push(trees);
+  }
+  return folds;
+}
+let FOLDS: Node[][] | null = null;
+try { if (BLOB.length > 100) FOLDS = decodeBlob(); } catch { FOLDS = null; }
+function evalTree(n: Node, x: number[]): number {
+  let cur: Node = n;
+  while (!('leaf' in cur)) cur = x[cur.f] <= cur.t ? cur.l : cur.r;
+  return cur.leaf;
+}
+const sig = (z: number): number => 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, z))));
+function probOf(x: number[]): number {
+  let avg: number;
+  if (FOLDS) {
+    let s = 0;
+    for (let f = 0; f < NFOLD; f++) {
+      let raw = BASES[f];
+      for (const t of FOLDS[f]) raw += evalTree(t, x);
+      s += sig(raw);
+    }
+    avg = s / NFOLD;
+  } else {
+    avg = sig(-2.2 + 3.0 * x[57] + 18 * x[6] + 2.0 * x[72]);
+  }
+  avg = Math.min(1 - 1e-6, Math.max(1e-6, avg));
+  const z = Math.log(avg / (1 - avg));
+  return sig(MULT * (PA * z + PB));
+}
+function median(a: number[]): number {
+  if (!a.length) return 0;
+  const b = [...a].sort((p, q) => p - q);
+  const m = b.length >> 1;
+  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+}
+function tsSlope(y: number[], lo: number, hi: number): number {
+  const sl: number[] = [];
+  for (let i = lo; i < hi; i++) for (let j = i + 1; j < hi; j++) sl.push((y[j] - y[i]) / (j - i));
+  return sl.length ? median(sl) : 0;
+}
+function olsSlope(y: number[], lo: number, hi: number): number {
+  const n = hi - lo;
+  if (n < 2) return 0;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = lo; i < hi; i++) { sx += i; sy += y[i]; sxx += i * i; sxy += i * y[i]; }
+  const den = n * sxx - sx * sx;
+  return den === 0 ? 0 : (n * sxy - sx * sy) / den;
+}
+function projMargin(V: number, lvl: number, slope: number): number {
+  const s = Math.max(-0.2, Math.min(0.5, slope));
+  let sum: number;
+  if (Math.abs(s) < 1e-9) sum = 30 * lvl;
+  else { const e = Math.exp(s); sum = lvl * e * (Math.exp(30 * s) - 1) / (e - 1); }
+  return Math.log((V + sum + 1) / 100000);
+}
+function features(g: any, DR: number): number[] {
+  const raw: number[] = Array.isArray(g.daily_visits) ? g.daily_visits.map((v: any) => Math.max(0, Number(v) || 0)) : [];
+  const d: number[] = new Array(14).fill(0);
+  for (let i = 0; i < Math.min(14, raw.length); i++) d[14 - Math.min(14, raw.length) + i] = raw[i];
+  const V = Math.max(0, Number(g.visits) || 0);
+  const F = Math.max(0, Number(g.favorites) || 0);
+  const S = Math.max(0, Number(g.avg_session_min) || 0);
+  const A = Math.max(1, Number(g.days_since_release) || 1);
+  const y = d.map((v) => Math.log(v + 1));
+  const mean = (lo: number, hi: number): number => { let s = 0; for (let i = lo; i < hi; i++) s += d[i]; return s / Math.max(1, hi - lo); };
+  const lvl = mean(0, 14), lvl7 = mean(7, 14), last3 = mean(11, 14), first7 = mean(0, 7), mid3 = mean(5, 8);
+  const sum14 = lvl * 14, last = d[13];
+  const ts = tsSlope(y, 0, 14), ts7 = tsSlope(y, 7, 14), ts5 = tsSlope(y, 9, 14), tsf7 = tsSlope(y, 0, 7);
+  const ols7 = olsSlope(y, 7, 14), ols5 = olsSlope(y, 9, 14), ols14 = olsSlope(y, 0, 14);
+  let seg = 13;
+  for (let i = 0; i < 14; i++) if (d[i] > 0) { seg = i; break; }
+  const tsNz = tsSlope(y, seg, 14), olsNz = olsSlope(y, seg, 14);
+  const segLvl = mean(seg, 14), segLvl7 = mean(Math.max(seg, 7), 14);
+  const segFirst3 = mean(seg, Math.min(14, seg + 3)), segLast3 = last3;
+  let posSeg = 0, totSeg = 0;
+  for (let i = seg + 1; i < 14; i++) { totSeg++; if (d[i] > d[i - 1]) posSeg++; }
+  const segPosfrac = totSeg ? posSeg / totSeg : 0;
+  let pos7 = 0;
+  for (let i = 8; i < 14; i++) if (d[i] > d[i - 1]) pos7++;
+  const posfrac7 = pos7 / 6;
+  let nz7 = 0, nz5 = 0;
+  for (let i = 7; i < 14; i++) if (d[i] > 0) nz7++;
+  for (let i = 9; i < 14; i++) if (d[i] > 0) nz5++;
+  let mx = 0, argmx = 0;
+  for (let i = 0; i < 14; i++) if (d[i] > mx) { mx = d[i]; argmx = i; }
+  const med = median(d);
+  let varSum = 0;
+  for (let i = 0; i < 14; i++) varSum += (d[i] - lvl) * (d[i] - lvl);
+  const cv = Math.sqrt(varSum / 14) / Math.max(lvl, 1);
+  let resid = 0;
+  const b14 = ols14, a14 = (y.reduce((p, q) => p + q, 0) / 14) - b14 * 6.5;
+  for (let i = 0; i < 14; i++) { const r = y[i] - (a14 + b14 * i); resid += r * r; }
+  const residStd = Math.sqrt(resid / 14);
+  const sustain = Math.min(ts7, ts5);
+  const favshare = F / Math.max(V, 1);
+  const persist = favshare * 5 + S / 20;
+  const need = Math.max(100000 - V, 1);
+  const dReq = lvl7 > 0 ? Math.max(-1, Math.min(1, Math.log(need / (30 * lvl7)) / 15)) : 1;
+  const lpF7 = projMargin(V, lvl7, ts7), lpF14 = projMargin(V, lvl7, ts), lpF30 = projMargin(V, segLvl7, olsNz);
+  const lpSust = projMargin(V, lvl7, sustain), lpAdj = projMargin(V, lvl7, ts - DR), lpSeg = projMargin(V, segLvl7, olsNz);
+  const lpEvF = projMargin(V, lvl7, Math.max(-0.05, Math.min(0.35, ts7)));
+  const lpEv = projMargin(V, lvl7, ols14);
+  let runLen = 1;
+  for (let i = 13; i > 0; i--) { if (d[i] >= d[i - 1]) runLen++; else break; }
+  let max3 = 0;
+  for (let i = 11; i < 14; i++) max3 = Math.max(max3, d[i]);
+  const x: number[] = new Array(NF).fill(0);
+  x[0] = Math.log(V + 1);
+  x[1] = Math.log(lvl + 1);
+  x[2] = Math.log(lvl7 + 1);
+  x[3] = Math.log(last + 1);
+  x[4] = Math.log(sum14 + 1);
+  x[5] = ts; x[6] = ts7; x[7] = ts5; x[8] = tsf7; x[9] = ols7; x[10] = ols5;
+  x[11] = tsNz; x[12] = olsNz;
+  x[13] = tsf7 - ts7; x[14] = ts7 - ts5;
+  x[15] = ts - DR; x[16] = ts5 - DR;
+  x[17] = ts5 * (nz5 / 5); x[18] = ols7 * (nz7 / 7);
+  x[19] = 13 - argmx;
+  x[20] = Math.log(mx + 1) - Math.log(last3 + 1);
+  x[21] = Math.log(segLast3 + 1) - Math.log(segFirst3 + 1);
+  x[22] = olsSlope(y, 11, 14);
+  x[23] = segPosfrac;
+  x[24] = sustain;
+  x[25] = ts7 * posfrac7;
+  x[26] = residStd;
+  x[27] = ols14 * 3.741657 / (residStd + 0.05);
+  x[28] = Math.log((V + 30 * lvl7 + 1) / 100000);
+  x[29] = Math.log((V + 30 * last3 + 1) / 100000);
+  x[30] = lpEv; x[31] = lpEvF;
+  x[32] = Math.log(Math.min(3650, need / Math.max(lvl7, 1)) + 1);
+  x[33] = Math.log(segLvl + 1);
+  x[34] = Math.log((last + 1) / (segLvl + 1));
+  x[35] = dReq;
+  x[36] = persist * dReq;
+  x[37] = Math.log(A + 1) * dReq;
+  x[38] = lpSeg;
+  x[39] = Math.log((V + 30 * segLvl7 + 1) / 100000);
+  x[40] = runLen;
+  x[41] = sustain - DR;
+  x[42] = lpSust;
+  x[43] = Math.log(lvl + 1) - DR * 6.5;
+  x[44] = lpAdj;
+  x[45] = dReq - sustain;
+  x[46] = Math.log((max3 + 1) / (lvl7 + 1));
+  x[47] = x[28] - DR * 15;
+  x[48] = Math.log(last3 + 1) - Math.log(mid3 + 1);
+  x[49] = Math.log(last3 + 1) - Math.log(first7 + 1);
+  x[50] = Math.log(lvl7 + 1) - Math.log(first7 + 1);
+  x[51] = favshare;
+  x[52] = Math.log(F + 1);
+  x[53] = S;
+  x[54] = Math.log(A);
+  x[55] = Math.log(need / Math.max(30 * lvl7, 1));
+  x[56] = Math.log(need / Math.max(lvl7 * 7, 1));
+  x[57] = lpF7; x[58] = lpF14; x[59] = lpF30;
+  x[60] = sustain - dReq;
+  x[61] = projMargin(V, lvl7, Math.min(ts7, 0.25));
+  x[62] = lpF7 * (0.5 + favshare * 5);
+  x[63] = lpF14 * (0.5 + favshare * 5);
+  x[64] = Math.log(mx + 1) - Math.log(med + 1);
+  x[65] = Math.log((last + 1) / (mx + 1));
+  x[66] = cv;
+  x[67] = posfrac7;
+  x[68] = Math.min(tsf7, ts7, ts5);
+  x[69] = Math.max(tsf7, ts7, ts5);
+  x[70] = ts7 * S;
+  x[71] = favshare * S;
+  x[72] = persist;
+  x[73] = Math.log(need);
+  x[74] = Math.log(V / Math.max(A, 1) + 1);
+  x[75] = Math.log((lvl7 + 1) / (V / Math.max(A, 1) + 1));
+  x[76] = persist / Math.log(A + 2);
+  x[77] = lpF7 / Math.log(A + 2);
+  x[78] = ts5 - tsf7;
+  return x;
+}
+function driftVec(games: any[]): number[] {
+  const sl: number[] = [], lr: number[] = [];
+  let up = 0, n = 0;
+  for (const g of games) {
+    if (!(Number(g.visits) >= 25000)) continue;
+    const raw: number[] = Array.isArray(g.daily_visits) ? g.daily_visits.map((v: any) => Math.max(0, Number(v) || 0)) : [];
+    const d: number[] = new Array(14).fill(0);
+    for (let i = 0; i < Math.min(14, raw.length); i++) d[14 - Math.min(14, raw.length) + i] = raw[i];
+    const y = d.map((v) => Math.log(v + 1));
+    const s = tsSlope(y, 0, 14);
+    sl.push(s);
+    let f7 = 0, l7 = 0;
+    for (let i = 0; i < 7; i++) f7 += d[i];
+    for (let i = 7; i < 14; i++) l7 += d[i];
+    lr.push(Math.log((l7 + 1) / (f7 + 1)));
+    if (s > 0) up++;
+    n++;
+  }
+  if (!n) return [0, 0, 0.5];
+  return [median(sl), median(lr), up / n];
+}
+function posterior(dv: number[]): number[] {
+  const post: number[] = [];
+  let tot = 0;
+  for (let k = 0; k < 4; k++) {
+    let ll = Math.log(PRIOR[k]);
+    for (let j = 0; j < 3; j++) {
+      const v = Math.max(PV[k][j], 1e-6);
+      const diff = dv[j] - PM[k][j];
+      ll += -0.5 * (Math.log(2 * Math.PI * v) + diff * diff / v);
+    }
+    const e = Math.exp(ll);
+    post.push(e);
+    tot += e;
+  }
+  return tot > 0 ? post.map((v) => v / tot) : [...PRIOR];
+}
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function chooseK(probs: number[], post: number[]): number {
+  const n = probs.length;
+  const kmax = Math.min(10, n);
+  if (kmax === 0) return 0;
+  if (post[3] >= 0.5) return 0;
+  const disc: number[] = [];
+  for (let i = 0; i < 10; i++) disc.push(1 / Math.log2(i + 2));
+  const ideal: number[] = [0];
+  for (let i = 0; i < 10; i++) ideal.push(ideal[i] + disc[i]);
+  const ev: number[] = new Array(kmax + 1).fill(0);
+  const rng = mulberry32(12345);
+  const cum: number[] = [];
+  let acc = 0;
+  for (let k = 0; k < 4; k++) { acc += post[k]; cum.push(acc); }
+  const NS = 12000;
+  const bit = new Float64Array(n + 2);
+  const bitAdd = (i: number, delta: number): void => { for (let j = i + 1; j <= n; j += j & -j) bit[j] += delta; };
+  const bitSum = (): number => { let s = 0; for (let j = n; j > 0; j -= j & -j) s += bit[j]; return s; };
+  const bitFind = (target: number): number => {
+    let idx = 0;
+    let pw = 1;
+    while (pw * 2 <= n) pw *= 2;
+    for (let step = pw; step > 0; step >>= 1) {
+      const nxt = idx + step;
+      if (nxt <= n && bit[nxt] <= target) { target -= bit[nxt]; idx = nxt; }
+    }
+    return Math.min(idx, n - 1);
+  };
+  const chosen = new Int32Array(n);
+  for (let s = 0; s < NS; s++) {
+    const rk = rng();
+    let kind = 0;
+    while (kind < 3 && rk > cum[kind]) kind++;
+    const cl = COUNTS[kind];
+    const c = cl[Math.min(cl.length - 1, Math.floor(rng() * cl.length))];
+    if (c === 0) { ev[0] += 1; continue; }
+    bit.fill(0);
+    for (let i = 0; i < n; i++) bitAdd(i, probs[i]);
+    chosen.fill(0);
+    const cc = Math.min(c, n);
+    for (let t = 0; t < cc; t++) {
+      const tot = bitSum();
+      if (tot <= 0) break;
+      const idx = bitFind(rng() * tot);
+      chosen[idx] = 1;
+      bitAdd(idx, -probs[idx]);
+    }
+    let gain = 0;
+    for (let k = 1; k <= kmax; k++) {
+      if (chosen[k - 1]) gain += disc[k - 1];
+      const nn = Math.max(k, Math.min(c, 10));
+      ev[k] += gain / ideal[nn];
+    }
+  }
+  for (let k = 0; k <= kmax; k++) ev[k] /= NS;
+  let best = 0;
+  for (let k = 1; k <= kmax; k++) if (ev[k] > ev[best]) best = k;
+  if (post[0] >= 0.5) {
+    for (let k = 2; k <= kmax; k++) if (ev[k] >= ev[best] - 0.4) return k;
+    return best;
+  }
+  let pick = best;
+  for (let k = kmax; k >= 0; k--) if (ev[k] >= ev[best] - 0.1) { pick = k; break; }
+  return pick;
+}
+function solve(snap: any): string[] {
+  const games: any[] = Array.isArray(snap?.games) ? snap.games : [];
+  const dv = driftVec(games);
+  const DR = dv[0];
+  const post = posterior(dv);
+  const seen = new Set<string>();
+  const rows: { id: string; p: number }[] = [];
+  for (const g of games) {
+    const id = String(g?.id ?? '');
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    if (!(Number(g.visits) < 25000)) continue;
+    rows.push({ id, p: probOf(features(g, DR)) });
+  }
+  rows.sort((a, b) => (b.p - a.p) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const k = chooseK(rows.map((r) => r.p), post);
+  return rows.slice(0, k).map((r) => r.id);
+}
+function absDir(v: string | undefined): string | null {
+  return v && isAbsolute(v) ? v : null;
+}
+function main(): void {
+  const inDir = absDir(process.env.MAKEFUN_INPUT_DIR) ?? absDir(process.env.INPUT_DIR) ?? '/input';
+  const outDir = absDir(process.env.MAKEFUN_OUTPUT_DIR) ?? absDir(process.env.OUTPUT_DIR) ?? '/output';
+  try { mkdirSync(outDir, { recursive: true }); } catch { /* ignore */ }
+  let files: string[] = [];
+  try { files = readdirSync(inDir).filter((f) => f.endsWith('.in')).sort(); } catch { files = []; }
+  for (const f of files) {
+    const id = f.slice(0, -3);
+    let ranked: string[] = [];
+    try {
+      const snap = JSON.parse(readFileSync(join(inDir, f), 'utf8'));
+      ranked = solve(snap);
+    } catch { ranked = []; }
+    try { writeFileSync(join(outDir, id + '.out'), JSON.stringify({ ranked }) + '\n'); } catch { /* ignore */ }
+  }
+}
+main();
