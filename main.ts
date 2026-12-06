@@ -1,363 +1,400 @@
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join, isAbsolute } from 'node:path';
-const BLOB = 'PLACEHOLDER';
-const OFF: number[] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-const SCL: number[] = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
-const BASES: number[] = [-2.04,-2.14,-2.34,-2.31,-2.08];
-const LSCALE = 0.008514;
-const PA = 1.494245, PB = -0.0960763, MULT = 2.4;
-const PM: number[][] = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
-const PV: number[][] = [[1,1,1],[1,1,1],[1,1,1],[1,1,1]];
-const PRIOR: number[] = [6/17,3/17,6/17,2/17];
-const COUNTS: number[][] = [[2,2,3],[5,4,7],[15,14,16],[0]];
-const NF = 79, NFOLD = 5, NTREE = 16;
-type Node = { leaf: number } | { f: number; t: number; l: Node; r: Node };
-function decodeBlob(): Node[][] {
-  const bytes = Buffer.from(BLOB, 'base64');
-  let bit = 0;
-  const read = (n: number): number => {
-    let v = 0;
-    for (let i = 0; i < n; i++) {
-      const byte = bytes[bit >> 3] ?? 0;
-      v = (v << 1) | ((byte >> (7 - (bit & 7))) & 1);
-      bit++;
-    }
-    return v;
-  };
-  const parse = (): Node => {
-    if (read(1) === 1) return { leaf: (read(8) - 128) * LSCALE };
-    const f = read(7), tc = read(8);
-    const t = OFF[f] + tc * SCL[f];
-    const l = parse(), r = parse();
-    return { f, t, l, r };
-  };
-  const folds: Node[][] = [];
-  for (let i = 0; i < NFOLD; i++) {
-    const trees: Node[] = [];
-    for (let j = 0; j < NTREE; j++) trees.push(parse());
-    folds.push(trees);
+// Undervisited Radar v3c: GBDT ensemble over 79 growth features, drift-kind
+// posterior, and an expected-score pick-count policy (PPSWOR simulation).
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
+import { join, isAbsolute } from "node:path";
+
+//__CONSTANTS__
+const BLOB = "AAAA";
+const BASES = [0, 0, 0, 0, 0];
+const LSCALE = 0.01;
+const NTREES = 26;
+const PA = 1.0, PB = 0.0, MULT = 2.4;
+const PM = [[0, 0, 0.5], [0, 0, 0.5], [0, 0, 0.5], [0, 0, 0.5]];
+const PV = [[0.001, 0.01, 0.05], [0.001, 0.01, 0.05], [0.001, 0.01, 0.05], [0.001, 0.01, 0.05]];
+//__END_CONSTANTS__
+
+function dirFrom(names, fallback) {
+  for (const n of names) {
+    const v = process.env[n];
+    if (v && isAbsolute(v)) return v;
   }
-  return folds;
+  return fallback;
 }
-let FOLDS: Node[][] | null = null;
-try { if (BLOB.length > 100) FOLDS = decodeBlob(); } catch { FOLDS = null; }
-function evalTree(n: Node, x: number[]): number {
-  let cur: Node = n;
-  while (!('leaf' in cur)) cur = x[cur.f] <= cur.t ? cur.l : cur.r;
-  return cur.leaf;
-}
-const sig = (z: number): number => 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, z))));
-function probOf(x: number[]): number {
-  let avg: number;
-  if (FOLDS) {
-    let s = 0;
-    for (let f = 0; f < NFOLD; f++) {
-      let raw = BASES[f];
-      for (const t of FOLDS[f]) raw += evalTree(t, x);
-      s += sig(raw);
-    }
-    avg = s / NFOLD;
-  } else {
-    avg = sig(-2.2 + 3.0 * x[57] + 18 * x[6] + 2.0 * x[72]);
-  }
-  avg = Math.min(1 - 1e-6, Math.max(1e-6, avg));
-  const z = Math.log(avg / (1 - avg));
-  return sig(MULT * (PA * z + PB));
-}
-function median(a: number[]): number {
-  if (!a.length) return 0;
-  const b = [...a].sort((p, q) => p - q);
-  const m = b.length >> 1;
-  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
-}
-function tsSlope(y: number[], lo: number, hi: number): number {
-  const sl: number[] = [];
-  for (let i = lo; i < hi; i++) for (let j = i + 1; j < hi; j++) sl.push((y[j] - y[i]) / (j - i));
-  return sl.length ? median(sl) : 0;
-}
-function olsSlope(y: number[], lo: number, hi: number): number {
-  const n = hi - lo;
-  if (n < 2) return 0;
-  let sx = 0, sy = 0, sxx = 0, sxy = 0;
-  for (let i = lo; i < hi; i++) { sx += i; sy += y[i]; sxx += i * i; sxy += i * y[i]; }
-  const den = n * sxx - sx * sx;
-  return den === 0 ? 0 : (n * sxy - sx * sy) / den;
-}
-function projMargin(V: number, lvl: number, slope: number): number {
-  const s = Math.max(-0.2, Math.min(0.5, slope));
-  let sum: number;
-  if (Math.abs(s) < 1e-9) sum = 30 * lvl;
-  else { const e = Math.exp(s); sum = lvl * e * (Math.exp(30 * s) - 1) / (e - 1); }
-  return Math.log((V + sum + 1) / 100000);
-}
-function features(g: any, DR: number): number[] {
-  const raw: number[] = Array.isArray(g.daily_visits) ? g.daily_visits.map((v: any) => Math.max(0, Number(v) || 0)) : [];
-  const d: number[] = new Array(14).fill(0);
-  for (let i = 0; i < Math.min(14, raw.length); i++) d[14 - Math.min(14, raw.length) + i] = raw[i];
-  const V = Math.max(0, Number(g.visits) || 0);
-  const F = Math.max(0, Number(g.favorites) || 0);
-  const S = Math.max(0, Number(g.avg_session_min) || 0);
-  const A = Math.max(1, Number(g.days_since_release) || 1);
-  const y = d.map((v) => Math.log(v + 1));
-  const mean = (lo: number, hi: number): number => { let s = 0; for (let i = lo; i < hi; i++) s += d[i]; return s / Math.max(1, hi - lo); };
-  const lvl = mean(0, 14), lvl7 = mean(7, 14), last3 = mean(11, 14), first7 = mean(0, 7), mid3 = mean(5, 8);
-  const sum14 = lvl * 14, last = d[13];
-  const ts = tsSlope(y, 0, 14), ts7 = tsSlope(y, 7, 14), ts5 = tsSlope(y, 9, 14), tsf7 = tsSlope(y, 0, 7);
-  const ols7 = olsSlope(y, 7, 14), ols5 = olsSlope(y, 9, 14), ols14 = olsSlope(y, 0, 14);
-  let seg = 13;
-  for (let i = 0; i < 14; i++) if (d[i] > 0) { seg = i; break; }
-  const tsNz = tsSlope(y, seg, 14), olsNz = olsSlope(y, seg, 14);
-  const segLvl = mean(seg, 14), segLvl7 = mean(Math.max(seg, 7), 14);
-  const segFirst3 = mean(seg, Math.min(14, seg + 3)), segLast3 = last3;
-  let posSeg = 0, totSeg = 0;
-  for (let i = seg + 1; i < 14; i++) { totSeg++; if (d[i] > d[i - 1]) posSeg++; }
-  const segPosfrac = totSeg ? posSeg / totSeg : 0;
-  let pos7 = 0;
-  for (let i = 8; i < 14; i++) if (d[i] > d[i - 1]) pos7++;
-  const posfrac7 = pos7 / 6;
-  let nz7 = 0, nz5 = 0;
-  for (let i = 7; i < 14; i++) if (d[i] > 0) nz7++;
-  for (let i = 9; i < 14; i++) if (d[i] > 0) nz5++;
-  let mx = 0, argmx = 0;
-  for (let i = 0; i < 14; i++) if (d[i] > mx) { mx = d[i]; argmx = i; }
-  const med = median(d);
-  let varSum = 0;
-  for (let i = 0; i < 14; i++) varSum += (d[i] - lvl) * (d[i] - lvl);
-  const cv = Math.sqrt(varSum / 14) / Math.max(lvl, 1);
-  let resid = 0;
-  const b14 = ols14, a14 = (y.reduce((p, q) => p + q, 0) / 14) - b14 * 6.5;
-  for (let i = 0; i < 14; i++) { const r = y[i] - (a14 + b14 * i); resid += r * r; }
-  const residStd = Math.sqrt(resid / 14);
-  const sustain = Math.min(ts7, ts5);
-  const favshare = F / Math.max(V, 1);
-  const persist = favshare * 5 + S / 20;
-  const need = Math.max(100000 - V, 1);
-  const dReq = lvl7 > 0 ? Math.max(-1, Math.min(1, Math.log(need / (30 * lvl7)) / 15)) : 1;
-  const lpF7 = projMargin(V, lvl7, ts7), lpF14 = projMargin(V, lvl7, ts), lpF30 = projMargin(V, segLvl7, olsNz);
-  const lpSust = projMargin(V, lvl7, sustain), lpAdj = projMargin(V, lvl7, ts - DR), lpSeg = projMargin(V, segLvl7, olsNz);
-  const lpEvF = projMargin(V, lvl7, Math.max(-0.05, Math.min(0.35, ts7)));
-  const lpEv = projMargin(V, lvl7, ols14);
-  let runLen = 1;
-  for (let i = 13; i > 0; i--) { if (d[i] >= d[i - 1]) runLen++; else break; }
-  let max3 = 0;
-  for (let i = 11; i < 14; i++) max3 = Math.max(max3, d[i]);
-  const x: number[] = new Array(NF).fill(0);
-  x[0] = Math.log(V + 1);
-  x[1] = Math.log(lvl + 1);
-  x[2] = Math.log(lvl7 + 1);
-  x[3] = Math.log(last + 1);
-  x[4] = Math.log(sum14 + 1);
-  x[5] = ts; x[6] = ts7; x[7] = ts5; x[8] = tsf7; x[9] = ols7; x[10] = ols5;
-  x[11] = tsNz; x[12] = olsNz;
-  x[13] = tsf7 - ts7; x[14] = ts7 - ts5;
-  x[15] = ts - DR; x[16] = ts5 - DR;
-  x[17] = ts5 * (nz5 / 5); x[18] = ols7 * (nz7 / 7);
-  x[19] = 13 - argmx;
-  x[20] = Math.log(mx + 1) - Math.log(last3 + 1);
-  x[21] = Math.log(segLast3 + 1) - Math.log(segFirst3 + 1);
-  x[22] = olsSlope(y, 11, 14);
-  x[23] = segPosfrac;
-  x[24] = sustain;
-  x[25] = ts7 * posfrac7;
-  x[26] = residStd;
-  x[27] = ols14 * 3.741657 / (residStd + 0.05);
-  x[28] = Math.log((V + 30 * lvl7 + 1) / 100000);
-  x[29] = Math.log((V + 30 * last3 + 1) / 100000);
-  x[30] = lpEv; x[31] = lpEvF;
-  x[32] = Math.log(Math.min(3650, need / Math.max(lvl7, 1)) + 1);
-  x[33] = Math.log(segLvl + 1);
-  x[34] = Math.log((last + 1) / (segLvl + 1));
-  x[35] = dReq;
-  x[36] = persist * dReq;
-  x[37] = Math.log(A + 1) * dReq;
-  x[38] = lpSeg;
-  x[39] = Math.log((V + 30 * segLvl7 + 1) / 100000);
-  x[40] = runLen;
-  x[41] = sustain - DR;
-  x[42] = lpSust;
-  x[43] = Math.log(lvl + 1) - DR * 6.5;
-  x[44] = lpAdj;
-  x[45] = dReq - sustain;
-  x[46] = Math.log((max3 + 1) / (lvl7 + 1));
-  x[47] = x[28] - DR * 15;
-  x[48] = Math.log(last3 + 1) - Math.log(mid3 + 1);
-  x[49] = Math.log(last3 + 1) - Math.log(first7 + 1);
-  x[50] = Math.log(lvl7 + 1) - Math.log(first7 + 1);
-  x[51] = favshare;
-  x[52] = Math.log(F + 1);
-  x[53] = S;
-  x[54] = Math.log(A);
-  x[55] = Math.log(need / Math.max(30 * lvl7, 1));
-  x[56] = Math.log(need / Math.max(lvl7 * 7, 1));
-  x[57] = lpF7; x[58] = lpF14; x[59] = lpF30;
-  x[60] = sustain - dReq;
-  x[61] = projMargin(V, lvl7, Math.min(ts7, 0.25));
-  x[62] = lpF7 * (0.5 + favshare * 5);
-  x[63] = lpF14 * (0.5 + favshare * 5);
-  x[64] = Math.log(mx + 1) - Math.log(med + 1);
-  x[65] = Math.log((last + 1) / (mx + 1));
-  x[66] = cv;
-  x[67] = posfrac7;
-  x[68] = Math.min(tsf7, ts7, ts5);
-  x[69] = Math.max(tsf7, ts7, ts5);
-  x[70] = ts7 * S;
-  x[71] = favshare * S;
-  x[72] = persist;
-  x[73] = Math.log(need);
-  x[74] = Math.log(V / Math.max(A, 1) + 1);
-  x[75] = Math.log((lvl7 + 1) / (V / Math.max(A, 1) + 1));
-  x[76] = persist / Math.log(A + 2);
-  x[77] = lpF7 / Math.log(A + 2);
-  x[78] = ts5 - tsf7;
-  return x;
-}
-function driftVec(games: any[]): number[] {
-  const sl: number[] = [], lr: number[] = [];
-  let up = 0, n = 0;
-  for (const g of games) {
-    if (!(Number(g.visits) >= 25000)) continue;
-    const raw: number[] = Array.isArray(g.daily_visits) ? g.daily_visits.map((v: any) => Math.max(0, Number(v) || 0)) : [];
-    const d: number[] = new Array(14).fill(0);
-    for (let i = 0; i < Math.min(14, raw.length); i++) d[14 - Math.min(14, raw.length) + i] = raw[i];
-    const y = d.map((v) => Math.log(v + 1));
-    const s = tsSlope(y, 0, 14);
-    sl.push(s);
-    let f7 = 0, l7 = 0;
-    for (let i = 0; i < 7; i++) f7 += d[i];
-    for (let i = 7; i < 14; i++) l7 += d[i];
-    lr.push(Math.log((l7 + 1) / (f7 + 1)));
-    if (s > 0) up++;
-    n++;
-  }
-  if (!n) return [0, 0, 0.5];
-  return [median(sl), median(lr), up / n];
-}
-function posterior(dv: number[]): number[] {
-  const post: number[] = [];
-  let tot = 0;
-  for (let k = 0; k < 4; k++) {
-    let ll = Math.log(PRIOR[k]);
-    for (let j = 0; j < 3; j++) {
-      const v = Math.max(PV[k][j], 1e-6);
-      const diff = dv[j] - PM[k][j];
-      ll += -0.5 * (Math.log(2 * Math.PI * v) + diff * diff / v);
-    }
-    const e = Math.exp(ll);
-    post.push(e);
-    tot += e;
-  }
-  return tot > 0 ? post.map((v) => v / tot) : [...PRIOR];
-}
-function mulberry32(seed: number): () => number {
+const inDir = dirFrom(["MAKEFUN_INPUT_DIR", "INPUT_DIR"], "/input");
+const outDir = dirFrom(["MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"], "/output");
+
+function mulberry32(seed) {
   let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function chooseK(probs: number[], post: number[]): number {
-  const n = probs.length;
-  const kmax = Math.min(10, n);
-  if (kmax === 0) return 0;
-  if (post[3] >= 0.5) return 0;
-  const disc: number[] = [];
-  for (let i = 0; i < 10; i++) disc.push(1 / Math.log2(i + 2));
-  const ideal: number[] = [0];
-  for (let i = 0; i < 10; i++) ideal.push(ideal[i] + disc[i]);
-  const ev: number[] = new Array(kmax + 1).fill(0);
-  const rng = mulberry32(12345);
-  const cum: number[] = [];
-  let acc = 0;
-  for (let k = 0; k < 4; k++) { acc += post[k]; cum.push(acc); }
-  const NS = 12000;
-  const bit = new Float64Array(n + 2);
-  const bitAdd = (i: number, delta: number): void => { for (let j = i + 1; j <= n; j += j & -j) bit[j] += delta; };
-  const bitSum = (): number => { let s = 0; for (let j = n; j > 0; j -= j & -j) s += bit[j]; return s; };
-  const bitFind = (target: number): number => {
-    let idx = 0;
-    let pw = 1;
-    while (pw * 2 <= n) pw *= 2;
-    for (let step = pw; step > 0; step >>= 1) {
-      const nxt = idx + step;
-      if (nxt <= n && bit[nxt] <= target) { target -= bit[nxt]; idx = nxt; }
-    }
-    return Math.min(idx, n - 1);
-  };
-  const chosen = new Int32Array(n);
-  for (let s = 0; s < NS; s++) {
-    const rk = rng();
-    let kind = 0;
-    while (kind < 3 && rk > cum[kind]) kind++;
-    const cl = COUNTS[kind];
-    const c = cl[Math.min(cl.length - 1, Math.floor(rng() * cl.length))];
-    if (c === 0) { ev[0] += 1; continue; }
-    bit.fill(0);
-    for (let i = 0; i < n; i++) bitAdd(i, probs[i]);
-    chosen.fill(0);
-    const cc = Math.min(c, n);
-    for (let t = 0; t < cc; t++) {
-      const tot = bitSum();
-      if (tot <= 0) break;
-      const idx = bitFind(rng() * tot);
-      chosen[idx] = 1;
-      bitAdd(idx, -probs[idx]);
-    }
-    let gain = 0;
-    for (let k = 1; k <= kmax; k++) {
-      if (chosen[k - 1]) gain += disc[k - 1];
-      const nn = Math.max(k, Math.min(c, 10));
-      ev[k] += gain / ideal[nn];
-    }
-  }
-  for (let k = 0; k <= kmax; k++) ev[k] /= NS;
-  let best = 0;
-  for (let k = 1; k <= kmax; k++) if (ev[k] > ev[best]) best = k;
-  if (post[0] >= 0.5) {
-    for (let k = 2; k <= kmax; k++) if (ev[k] >= ev[best] - 0.4) return k;
-    return best;
-  }
-  let pick = best;
-  for (let k = kmax; k >= 0; k--) if (ev[k] >= ev[best] - 0.1) { pick = k; break; }
-  return pick;
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const sigmoid = (z) => 1 / (1 + Math.exp(-clamp(z, -30, 30)));
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+
+function median(a) {
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
-function solve(snap: any): string[] {
-  const games: any[] = Array.isArray(snap?.games) ? snap.games : [];
-  const dv = driftVec(games);
-  const DR = dv[0];
-  const post = posterior(dv);
-  const seen = new Set<string>();
-  const rows: { id: string; p: number }[] = [];
+function theilSen(y, x) {
+  const n = y.length;
+  if (n < 2) return 0;
+  const sl = [];
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) sl.push((y[j] - y[i]) / (x[j] - x[i]));
+  return median(sl);
+}
+function ols(y, x) {
+  const n = y.length;
+  if (n < 2) return [0, n ? y[0] : 0];
+  const mx = mean(x), my = mean(y);
+  let num = 0, den = 0;
+  for (let i = 0; i < n; i++) { num += (x[i] - mx) * (y[i] - my); den += (x[i] - mx) ** 2; }
+  const b = den > 0 ? num / den : 0;
+  return [b, my - b * mx];
+}
+
+// Normalize a game's daily series to exactly 14 counts (pad left with zeros).
+function daily14(g) {
+  const raw = Array.isArray(g.daily_visits) ? g.daily_visits : [];
+  const d = raw.slice(-14).map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  while (d.length < 14) d.unshift(0);
+  return d;
+}
+
+// Drift stats from established games (visits >= 25000): mean Theil-Sen slope of
+// log daily visits, mean log ratio of last week to first week, fraction rising.
+function driftStats(games) {
+  let n = 0, ss = 0, sl = 0, su = 0;
   for (const g of games) {
-    const id = String(g?.id ?? '');
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    if (!(Number(g.visits) < 25000)) continue;
-    rows.push({ id, p: probOf(features(g, DR)) });
+    if (!(g.visits >= 25000)) continue;
+    const d = daily14(g);
+    const y = d.map((v) => Math.log(v + 1));
+    const x = y.map((_, i) => i);
+    const s = theilSen(y, x);
+    ss += s;
+    sl += Math.log((mean(d.slice(7)) + 1) / (mean(d.slice(0, 7)) + 1));
+    su += s > 0 ? 1 : 0;
+    n++;
   }
-  rows.sort((a, b) => (b.p - a.p) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const k = chooseK(rows.map((r) => r.p), post);
-  return rows.slice(0, k).map((r) => r.id);
+  if (!n) return { n: 0, stats: [0, 0, 0.5], drift: 0 };
+  return { n, stats: [ss / n, sl / n, su / n], drift: ss / n };
 }
-function absDir(v: string | undefined): string | null {
-  return v && isAbsolute(v) ? v : null;
+
+function kindPosterior(stats, nEst) {
+  const prior = [6, 3, 6, 2].map((v) => v / 17); // quiet, normal, viral, empty
+  if (nEst < 20) return prior;
+  const ll = PM.map((pm, k) => {
+    let s = Math.log(prior[k]);
+    for (let j = 0; j < 3; j++) {
+      const v = PV[k][j];
+      s += -0.5 * (Math.log(2 * Math.PI * v) + ((stats[j] - pm[j]) ** 2) / v);
+    }
+    return s;
+  });
+  const mx = Math.max(...ll);
+  const ex = ll.map((v) => Math.exp(v - mx));
+  const tot = ex.reduce((a, b) => a + b, 0);
+  return ex.map((v) => v / tot);
 }
-function main(): void {
-  const inDir = absDir(process.env.MAKEFUN_INPUT_DIR) ?? absDir(process.env.INPUT_DIR) ?? '/input';
-  const outDir = absDir(process.env.MAKEFUN_OUTPUT_DIR) ?? absDir(process.env.OUTPUT_DIR) ?? '/output';
-  try { mkdirSync(outDir, { recursive: true }); } catch { /* ignore */ }
-  let files: string[] = [];
-  try { files = readdirSync(inDir).filter((f) => f.endsWith('.in')).sort(); } catch { files = []; }
+
+function lpProj(V, base, slope, h) {
+  const s = clamp(slope, -0.35, 0.6);
+  let sum = 0;
+  for (let t = 1; t <= h; t++) sum += Math.exp(s * t);
+  return Math.log((V + base * sum) / 100000);
+}
+function flatProj(V, base, h) {
+  return Math.log((V + base * h) / 100000);
+}
+function reqSlope(V, base) {
+  if (base <= 0) return 1;
+  const total = (s) => {
+    let sum = 0;
+    for (let t = 1; t <= 30; t++) sum += Math.exp(s * t);
+    return V + base * sum;
+  };
+  if (total(-0.5) >= 100000) return -0.5;
+  if (total(1) <= 100000) return 1;
+  let lo = -0.5, hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (total(mid) < 100000) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+// The 79 model features for one game, given the snapshot drift slope.
+function features(g, drift) {
+  const d = daily14(g);
+  const V = g.visits || 0, F = g.favorites || 0;
+  const S = g.avg_session_min || 0, A = Math.max(g.days_since_release || 1, 1);
+  const y = d.map((v) => Math.log(v + 1));
+  const x14 = y.map((_, i) => i);
+  const x7 = [7, 8, 9, 10, 11, 12, 13], x5 = [9, 10, 11, 12, 13], xf = [0, 1, 2, 3, 4, 5, 6];
+  let segStart = d.findIndex((v) => v > 0);
+  if (segStart < 0) segStart = 13;
+  const seg = d.slice(segStart), segy = y.slice(segStart);
+  const segx = seg.map((_, i) => segStart + i);
+  const seglen = seg.length;
+  const m3 = mean(d.slice(11)), m7 = mean(d.slice(7)), m2 = mean(d.slice(12));
+  const mall = mean(d), segm = mean(seg);
+  const seglast3 = mean(seg.slice(-3)), segfirst3 = mean(seg.slice(0, 3));
+  const ts = theilSen(y, x14), ts7 = theilSen(y.slice(7), x7), ts5 = theilSen(y.slice(9), x5);
+  const tsf7 = theilSen(y.slice(0, 7), xf);
+  const ols7 = ols(y.slice(7), x7)[0], ols5 = ols(y.slice(9), x5)[0];
+  const ts_nz = theilSen(segy, segx);
+  const [ols_nz, segInt] = ols(segy, segx);
+  const shrink = Math.min(1, seglen / 7);
+  let peak = 0;
+  for (let i = 1; i < 14; i++) if (d[i] > d[peak]) peak = i;
+  const segLast7y = segy.slice(-7), segLast7x = segx.slice(-7);
+  const seg_slope3 = theilSen(segLast7y, segLast7x);
+  let segPos = 0;
+  for (let i = 1; i < seglen; i++) if (seg[i] > seg[i - 1]) segPos++;
+  const seg_posfrac = seglen > 1 ? segPos / (seglen - 1) : 0;
+  const ma3 = [];
+  for (let i = 0; i <= 11; i++) ma3.push((y[i] + y[i + 1] + y[i + 2]) / 3);
+  const sustain_slope = theilSen(ma3, ma3.map((_, i) => i));
+  let resid_std = 0;
+  if (seglen >= 2) {
+    let ss = 0;
+    for (let i = 0; i < seglen; i++) ss += (segy[i] - (segInt + ols_nz * segx[i])) ** 2;
+    resid_std = Math.sqrt(ss / seglen);
+  }
+  const slope_t = clamp(ols_nz / ((resid_std + 0.05) / Math.sqrt(Math.max(seglen, 1))), -10, 10);
+  const lp_evidence = lpProj(V, m3, ts7, 30);
+  const need = 100000 - V;
+  const sAdj = clamp(ts7, -0.35, 0.6);
+  let days;
+  if (m3 <= 0.01) days = 1000;
+  else if (sAdj <= 0.002) days = need / m3;
+  else days = Math.log(1 + (need * sAdj) / m3) / sAdj;
+  const log_days_to = Math.log(clamp(days, 0, 1000) + 1);
+  const D_req_f = reqSlope(V, m3);
+  let posAll = 0;
+  for (let i = 1; i < 14; i++) if (d[i] > d[i - 1]) posAll++;
+  const persist = posAll / 13;
+  const la = Math.log(A);
+  let run_len = 0;
+  for (let i = 13; i > 0 && d[i] >= d[i - 1]; i--) run_len++;
+  const med3 = median(d.slice(11));
+  const flat3 = flatProj(V, m3, 30);
+  let pos7 = 0;
+  for (let i = 8; i < 14; i++) if (d[i] > d[i - 1]) pos7++;
+  const wslopes = [];
+  for (let s0 = 0; s0 <= 9; s0++)
+    wslopes.push(ols(y.slice(s0, s0 + 5), [s0, s0 + 1, s0 + 2, s0 + 3, s0 + 4])[0]);
+  const sd = Math.sqrt(mean(d.map((v) => (v - mall) ** 2)));
+  const dmax = Math.max(...d);
+  const young = 1 / (1 + A / 14);
+  const favshare = F / Math.max(V, 1);
+  const log_lvl7 = Math.log(m7 + 1);
+  const seg_last_first = Math.log((seglast3 + 1) / (segfirst3 + 1));
+  return [
+    Math.log(V + 1), Math.log(mall + 1), log_lvl7, Math.log(d[13] + 1),
+    Math.log(d.reduce((a, b) => a + b, 0) + 1),
+    ts, ts7, ts5, tsf7, ols7, ols5, ts_nz, ols_nz,
+    ts5 - ts7, ols5 - ols7, ts - drift, ts5 - drift, ts5 * shrink, ols7 * shrink,
+    13 - peak, Math.log((d[peak] + 1) / (d[13] + 1)),
+    seg_last_first, seg_slope3, seg_posfrac, sustain_slope, ts7 * seg_posfrac,
+    resid_std, slope_t,
+    flatProj(V, m7, 30), flat3, lp_evidence, lpProj(V, m3, ts5, 30),
+    log_days_to, Math.log(segm + 1), Math.log((seglast3 + 1) / (segm + 1)),
+    D_req_f, persist * -D_req_f, la * D_req_f,
+    lpProj(V, seglast3, ts_nz, 14), flatProj(V, segm, 30), run_len,
+    sustain_slope - drift, lpProj(V, m3, sustain_slope, 14),
+    log_lvl7 - drift * 7, lpProj(V, m3, ts - drift, 14), reqSlope(V, med3),
+    Math.log((Math.max(...d.slice(11)) + 1) / (mean(d.slice(7, 11)) + 1)),
+    flat3 - drift * 15,
+    Math.log((m3 + 1) / (mean(d.slice(5, 8)) + 1)),
+    Math.log((m7 + 1) / (mean(d.slice(0, 3)) + 1)),
+    Math.log((m7 + 1) / (mean(d.slice(0, 7)) + 1)),
+    favshare, Math.log(F + 1), S, la,
+    Math.log(need / Math.max(30 * m3, 1)), Math.log(need / Math.max(30 * m7, 1)),
+    lpProj(V, m3, ts5, 7), lpProj(V, m3, ts5, 14), lpProj(V, m3, ts5, 30),
+    reqSlope(V, m7), flatProj(V, m2, 30),
+    ts5 * log_lvl7, ts_nz * Math.log(segm + 1),
+    Math.log((dmax + 1) / (mall + 1)), d[13] / (dmax + 1), sd / (mall + 1),
+    pos7 / 6, Math.min(...wslopes), Math.max(...wslopes),
+    ts7 * S, favshare * S, persist,
+    clamp(Math.log(25000 / Math.max(V, 1)), -3, 7),
+    (log_lvl7 * la) / 10, seg_last_first / Math.max(seglen, 1),
+    young * persist, young * lp_evidence, ts5 - tsf7,
+  ];
+}
+
+// Blob layout: 79 float16 (offset, scale) pairs, then a bit stream of trees
+// (5 folds x NTREES). Node: 1 bit leaf flag; leaf = 9-bit signed value;
+// internal = 7-bit feature, 8-bit threshold (preorder).
+function f16(u) {
+  const sign = u & 0x8000 ? -1 : 1;
+  const exp = (u >> 10) & 0x1f, frac = u & 0x3ff;
+  if (exp === 0) return sign * (frac / 1024) * 2 ** -14;
+  if (exp === 31) return frac ? NaN : sign * Infinity;
+  return sign * (1 + frac / 1024) * 2 ** (exp - 15);
+}
+let OFF = null, SCL = null, TREES = null;
+function decodeModel() {
+  const buf = Buffer.from(BLOB, "base64");
+  OFF = []; SCL = [];
+  for (let j = 0; j < 79; j++) {
+    OFF.push(f16(buf.readUInt16LE(j * 4)));
+    SCL.push(f16(buf.readUInt16LE(j * 4 + 2)));
+  }
+  let bitPos = 79 * 4 * 8;
+  const readBits = (n) => {
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      const byte = buf[bitPos >> 3];
+      v = (v << 1) | ((byte >> (7 - (bitPos & 7))) & 1);
+      bitPos++;
+    }
+    return v;
+  };
+  const readTree = () => {
+    const feat = [], thr = [], val = [], left = [], right = [];
+    const build = () => {
+      const idx = feat.length;
+      feat.push(0); thr.push(0); val.push(NaN); left.push(-1); right.push(-1);
+      if (readBits(1)) {
+        let q = readBits(9);
+        if (q >= 256) q -= 512;
+        val[idx] = q * LSCALE;
+      } else {
+        feat[idx] = readBits(7);
+        thr[idx] = readBits(8);
+        left[idx] = build();
+        right[idx] = build();
+      }
+      return idx;
+    };
+    build();
+    return { feat, thr, val, left, right };
+  };
+  TREES = [];
+  for (let f = 0; f < 5; f++) {
+    const fold = [];
+    for (let t = 0; t < NTREES; t++) fold.push(readTree());
+    TREES.push(fold);
+  }
+}
+function predict(feat) {
+  const q = feat.map((v, j) => clamp(Math.round((v - OFF[j]) / SCL[j]), 0, 255));
+  let pSum = 0;
+  for (let f = 0; f < 5; f++) {
+    let F = BASES[f];
+    for (const tr of TREES[f]) {
+      let node = 0;
+      while (Number.isNaN(tr.val[node]))
+        node = q[tr.feat[node]] <= tr.thr[node] ? tr.left[node] : tr.right[node];
+      F += tr.val[node];
+    }
+    pSum += sigmoid(F);
+  }
+  const p = clamp(pSum / 5, 1e-6, 1 - 1e-6);
+  const logit = Math.log(p / (1 - p));
+  return sigmoid(MULT * (PA * logit + PB));
+}
+
+// Expected DCG score of each pick count k under PPSWOR breakout simulations
+// (Fenwick weighted sampling without replacement, seeded).
+function expectedScores(probs) {
+  const n = probs.length;
+  const K = Math.min(10, n);
+  const W = [], PW = [];
+  for (let i = 1; i <= 10; i++) {
+    W.push(1 / Math.log2(i + 1));
+    PW.push(W[i - 1] + (i > 1 ? PW[i - 2] : 0));
+  }
+  const mu = probs.reduce((a, b) => a + b, 0);
+  const va = probs.reduce((a, p) => a + p * (1 - p), 0);
+  const sd = Math.sqrt(va);
+  const NS = 12000;
+  const rng = mulberry32(12345);
+  const gauss = () => {
+    const u1 = Math.max(rng(), 1e-12), u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const ev = new Array(K + 1).fill(0);
+  const bit = new Float64Array(n + 1);
+  const weights = Float64Array.from(probs);
+  for (let sim = 0; sim < NS; sim++) {
+    let m = clamp(Math.round(mu + gauss() * sd), 0, n);
+    bit.fill(0);
+    for (let i = 0; i < n; i++) bit[i + 1] = weights[i];
+    for (let i = 1; i <= n; i++) { const j = i + (i & -i); if (j <= n) bit[j] += bit[i]; }
+    let total = mu;
+    const hit = new Uint8Array(K);
+    for (let draw = 0; draw < m; draw++) {
+      if (total <= 0) break;
+      let r = rng() * total;
+      let idx = 0, step = 1;
+      while (step * 2 <= n) step *= 2;
+      for (let s = step; s > 0; s >>= 1) {
+        const nxt = idx + s;
+        if (nxt <= n && bit[nxt] <= r) { r -= bit[nxt]; idx = nxt; }
+      }
+      const pick = idx; // 0-based game index = idx (bit index idx+1)
+      if (pick < K) hit[pick] = 1;
+      total -= weights[pick];
+      for (let i = pick + 1; i <= n; i += i & -i) bit[i] -= weights[pick];
+    }
+    let num = 0;
+    for (let k = 0; k <= K; k++) {
+      if (k > 0 && hit[k - 1]) num += W[k - 1];
+      if (m === 0) ev[k] += k === 0 ? 1 : 0;
+      else ev[k] += num / PW[Math.max(k, Math.min(m, 10)) - 1];
+    }
+  }
+  return ev.map((v) => v / NS);
+}
+
+function chooseK(probs, post) {
+  const n = probs.length;
+  if (!n) return 0;
+  if (post[3] >= 0.5) return 0;
+  const ev = expectedScores(probs);
+  const maxEv = Math.max(...ev);
+  if (post[0] >= 0.5) {
+    for (let k = 2; k <= ev.length - 1; k++) if (ev[k] >= maxEv - 0.4) return k;
+    return Math.min(2, n);
+  }
+  let k = 0;
+  for (let i = 0; i < ev.length; i++) if (ev[i] >= maxEv - 0.1) k = i;
+  return k;
+}
+
+function solve(snap) {
+  const games = Array.isArray(snap.games) ? snap.games : [];
+  const { n, stats, drift } = driftStats(games);
+  const post = kindPosterior(stats, n);
+  const elig = games.filter((g) => g && typeof g.id === "string" && g.visits < 25000);
+  const scored = elig.map((g) => ({ id: g.id, p: predict(features(g, drift)) }));
+  scored.sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const probs = scored.map((s) => s.p);
+  const k = chooseK(probs, post);
+  return scored.slice(0, k).map((s) => s.id);
+}
+
+function main() {
+  mkdirSync(outDir, { recursive: true });
+  decodeModel();
+  let files = [];
+  try { files = readdirSync(inDir).filter((f) => f.endsWith(".in")); } catch { files = []; }
   for (const f of files) {
     const id = f.slice(0, -3);
-    let ranked: string[] = [];
+    let ranked = [];
     try {
-      const snap = JSON.parse(readFileSync(join(inDir, f), 'utf8'));
+      const snap = JSON.parse(readFileSync(join(inDir, f), "utf8").replace(/^\uFEFF/, ""));
       ranked = solve(snap);
     } catch { ranked = []; }
-    try { writeFileSync(join(outDir, id + '.out'), JSON.stringify({ ranked }) + '\n'); } catch { /* ignore */ }
+    try { writeFileSync(join(outDir, id + ".out"), JSON.stringify({ ranked }) + "\n"); } catch {}
   }
 }
-main();
+try { main(); } catch {}
