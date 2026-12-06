@@ -1,4 +1,4 @@
-// Undervisited Radar v3c: GBDT ensemble, drift posterior, PPSWOR policy.
+// Undervisited Radar v3c.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 
@@ -7,10 +7,10 @@ const BLOB =
   "awOsLK4J/YP+YQLK0iZ/AF9+oeGt40E6PzCkdOf7xZWES/7D/1CQeF/IagfiU4Raf1ARKkSn4h/fzBTSmjpAqx+obCUc2ERP1DP0IOjNH+wd3AYcaTv2ZmIV/TpwND/6Hpw8vCP1DRoRFP2gfjSmNEP3AAVJ/Uc5Cf5BxvYZkf0jiSONC/yIS//+oSZnf4ZnklpCpkjiYaGv4H/R6cSiIV+hQQWYRKlQ/1Zv0Zqf0BwP0TQ5SKDTEpI4N+Ucd+iCaNBz5jCZGgPYJ+P2Znf0QHDOEPpYhBfoWqv5CDVJ+wF3+gSKasT5NOIXAIESnzMj+UGh+SkfJEGrEoD+kxaiUzMj9f5CCAkN1vd+/yaUzdV9gKB+YCB4D5t/IV9SsNCjSmCxPzCAiJ+0c3Cv2HlzEl+C0j/AF9ATSBL4d+zVcK3/3AzVwKrv4Kso1Bv6LNxKoaU/ybnSfdCv1+4P9iGiHr/7CCfYCxPzCALLEv2VhoYQ0RoeY0vzCThfCf5+hB4fIoSXK/0Iuv1EUAVCv0aUy+ofRv7C/yHTRuR/oR+BB2Evv7ByfYl2QWJ+4PC4WaUyelAP2jmxVT+Qh1HYL/BZuK3xoeY0vzAIDCxZ1+YGjgv0akh6VAY2ap/4OPYR/x6cSiIZ" +
   "+kOAE1pl+ibJOL+ZnfyBxf2KDQ8uUFIHNoR+Ucb+iVCg1PyKC0dJA4fLP0Pov2ZkR9V//EJUhohAoh/SU+ZkfwEvv0RREAtLf1Av0hfT5h+zMibL4P9TMnGIDD0aagfkdCgHQuV/Id+YBCfamuk1yB1v3CDhfNP2aVfz/SsJFEaaapP2MuP6Zqol/vkmOEHR/IAg64QSRTi5G/3+DM4kgI1+g1+aZUwh+ob+v6EywuUTyYH+h9F+okGuIt+D/eUjxOcmDP3FvyVhoR+oWf7xuX/UdCVlYcf3Pz/YLCDNqgHf/+jOEUm/zDQ2J+oeZnP0fSg1+JlIZ/TM9Ef3CikehBBof+4p+0L6f7/5BoOka0ceNEP1AUc1Bv6aO4t+gPACxA8yClvzA/4H1Y7/vyZjPyjgyNVFv0Gv05/AYx/T52B0f1AkG/+ibKjO4pR76Zo/0Bw/2mtI+kQPuYlZNBEL6aUyNB6f2fNv4SZ4dAI2g0PyUjzeAZD4FMfyQ0P1ABVT+TMd9gFz+R5eGv4/BYAbUzMd9wUt+SkeYlIlAYB+SzcMaxZd/PwfNf1IE2zBvKB4DSn+R6cOUoV+oWIT/z6UxYWZjM9+USX/IRBw8nF/wHlx2aBOPyNvP1EP2mLP7+RZuhwP" +
   "4nPP4BWPyczpLB/0fJjR3+U2KIvoX+/ykgIX+SU4ZzDIdDC6T+YLBiU7D/8SnDjiZzCvL+oBBYMSpIN/EPULLS5l/YWIOoKXKIP+oWLLhF+CRjR3+YP+4UHk4L+0PUMcUxENyf7BhZXDP1C4Ujm0cgdtwTP+4JCTTXCPz+zWwY5jLMND/2nQ4J+o1+Ymh6jMd+kcUaoynN/43G/7CQ==";
-const BASES = [-2.8509, -2.9235, -3.1108, -3.1186];
-const LSCALE = 0.04254705727540365;
+const BASES = [-2.851, -2.924, -3.111, -3.119];
+const LSCALE = 0.0425471;
 const PA = 0.830426, PB = 0.240508, MULT = 5.5;
-const PM = [[-0.0041, 0.0768, 0.2945], [0.0038, 0.1317, 0.5226], [0.0321, 0.3216, 0.9], [-0.0229, -0.0437, 0.1308]];
+const PM = [[-0.004, 0.077, 0.295], [0.004, 0.132, 0.523], [0.032, 0.322, 0.9], [-0.023, -0.044, 0.131]];
 const PV = [[0.0001, 0.0011, 0.0044], [0.0001, 0.0011, 0.002], [0.0001, 0.0043, 0.002], [0.0001, 0.001, 0.002]];
 
 function dirOf(names, fallback) {
@@ -85,7 +85,7 @@ function driftOf(games) {
 }
 
 function postOf(stats, nEst) {
-  const prior = [6, 3, 6, 2].map((v) => v / 17); // quiet, normal, viral, empty
+  const prior = [6, 3, 6, 2].map((v) => v / 17);
   if (nEst < 20) return prior;
   const ll = PM.map((pm, k) => {
     let s = L(prior[k]);
@@ -233,7 +233,7 @@ function feats(g, drift) {
   ];
 }
 
-// Blob: 79 float16 (offset, scale) pairs, then bit-packed trees (4x20).
+// Blob: 79 float16 (offset, scale) pairs + bit-packed trees (4x20).
 function f16(u) {
   const sign = u & 0x8000 ? -1 : 1;
   const exp = (u >> 10) & 0x1f, frac = u & 0x3ff;
@@ -331,12 +331,11 @@ function expS(probs) {
   const mu = probs.reduce((a, b) => a + b, 0);
   const sd = Math.sqrt(probs.reduce((a, p) => a + p * (1 - p), 0));
   const rng = rng32(12345);
-  const gauss = () => Math.sqrt(-2 * L(Math.max(rng(), 1e-12))) * Math.cos(2 * Math.PI * rng());
   const ev = new Array(K + 1).fill(0);
   const fw = new Float64Array(n + 1);
   const w = Float64Array.from(probs);
   for (let sim = 0; sim < 12000; sim++) {
-    const m = cl(Math.round(mu + gauss() * sd), 0, n);
+    const m = cl(Math.round(mu + Math.sqrt(-2 * L(Math.max(rng(), 1e-12))) * Math.cos(2 * Math.PI * rng()) * sd), 0, n);
     fw.fill(0);
     for (let i = 0; i < n; i++) fw[i + 1] = w[i];
     for (let i = 1; i <= n; i++) { const j = i + (i & -i); if (j <= n) fw[j] += fw[i]; }
